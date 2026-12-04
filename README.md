@@ -98,11 +98,16 @@ src/defense/
   simulation/   Reloj lógico, eventos, transportes, puentes, convoy y combate
   ui/           Interfaz Pygame (única capa que importa Pygame)
 scenarios/      Escenarios de ejemplo
-docs/           Documentación (esquema JSON, manuales)
+docs/           Manual de usuario, manual técnico y esquema JSON
 tests/          Pruebas con pytest
 ```
 
-El esquema del archivo de escenario está documentado en [`docs/esquema_json.md`](docs/esquema_json.md).
+Documentación:
+
+- [`docs/manual_usuario.md`](docs/manual_usuario.md): instalación, pantalla, cómo jugar, atajos y preguntas frecuentes.
+- [`docs/manual_tecnico.md`](docs/manual_tecnico.md): arquitectura, modelo de dominio, grafos, algoritmos,
+  invariantes, decisiones de diseño, análisis de complejidad, pruebas y reporte de uso de IA.
+- [`docs/esquema_json.md`](docs/esquema_json.md): formato del archivo de escenario.
 
 ## Créditos de imágenes
 
