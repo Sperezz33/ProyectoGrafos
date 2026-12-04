@@ -239,6 +239,14 @@ def icon(surf, name: str, c: Point, color, s: float = 1.0) -> None:
     elif name == "undo":
         pygame.draw.arc(surf, color, pygame.Rect(*_p(c, -7, -6, s), round(14 * s), round(13 * s)), -2.4, 2.2, w)
         pygame.draw.polygon(surf, color, [_p(c, -9, -6, s), _p(c, -2, -6, s), _p(c, -6, 0, s)])
+    elif name == "warning":
+        pygame.draw.polygon(surf, color, [_p(c, 0, -9, s), _p(c, 9, 7, s), _p(c, -9, 7, s)], w)
+        pygame.draw.line(surf, color, _p(c, 0, -3, s), _p(c, 0, 2, s), w)
+        pygame.draw.circle(surf, color, _p(c, 0, 5, s), max(1, round(s)))
+    elif name == "trophy":
+        pygame.draw.polygon(surf, color, [_p(c, -7, -8, s), _p(c, 7, -8, s), _p(c, 4, 1, s), _p(c, -4, 1, s)])
+        pygame.draw.line(surf, color, _p(c, 0, 1, s), _p(c, 0, 6, s), w)
+        pygame.draw.line(surf, color, _p(c, -5, 7, s), _p(c, 5, 7, s), w + 1)
     elif name == "play":
         pygame.draw.polygon(surf, color, [_p(c, -5, -7, s), _p(c, 7, 0, s), _p(c, -5, 7, s)])
     elif name == "pause":
