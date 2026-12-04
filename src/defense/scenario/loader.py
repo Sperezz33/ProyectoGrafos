@@ -42,7 +42,7 @@ class ScenarioError(ValueError):
     """Raised when a scenario file cannot be loaded; ``errors`` lists every problem."""
 
     def __init__(self, errors: list[str]) -> None:
-        super().__init__("invalid scenario:\n" + "\n".join(f"- {e}" for e in errors))
+        super().__init__("escenario inválido:\n" + "\n".join(f"- {e}" for e in errors))
         self.errors = errors
 
 
@@ -65,11 +65,11 @@ def load_scenario(path: str | Path) -> Scenario:
     try:
         text = Path(path).read_text(encoding="utf-8")
     except OSError as exc:
-        raise ScenarioError([f"cannot read file: {exc}"]) from exc
+        raise ScenarioError([f"no se pudo leer el archivo: {exc}"]) from exc
     try:
         data = json.loads(text)
     except json.JSONDecodeError as exc:
-        raise ScenarioError([f"invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}"]) from exc
+        raise ScenarioError([f"JSON mal formado en la línea {exc.lineno}, columna {exc.colno}: {exc.msg}"]) from exc
     return parse_scenario(data)
 
 
@@ -90,20 +90,20 @@ class _Parser:
 
     def _obj(self, value: Any, path: str) -> dict | None:
         if not isinstance(value, dict):
-            self._error(path, "must be an object")
+            self._error(path, "debe ser un objeto")
             return None
         return value
 
     def _list(self, value: Any, path: str) -> list | None:
         if not isinstance(value, list):
-            self._error(path, "must be a list")
+            self._error(path, "debe ser una lista")
             return None
         return value
 
     def _id(self, obj: dict, key: str, path: str) -> str | None:
         value = obj.get(key)
         if not isinstance(value, str) or not value.strip():
-            self._error(f"{path}.{key}", "must be a non-empty string")
+            self._error(f"{path}.{key}", "debe ser un texto no vacío")
             return None
         return value
 
@@ -122,21 +122,21 @@ class _Parser:
         full = f"{path}.{key}"
         if key not in obj:
             if default is ...:
-                self._error(full, "is required")
+                self._error(full, "es obligatorio")
             return None if default is ... else default
         value = obj[key]
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-            self._error(full, "must be a number")
+            self._error(full, "debe ser un número")
             return None
         if not math.isfinite(value):
-            self._error(full, "must be finite")
+            self._error(full, "debe ser finito")
             return None
         if integer and not (isinstance(value, int) or float(value).is_integer()):
-            self._error(full, "must be an integer")
+            self._error(full, "debe ser un entero")
             return None
         if minimum is not None and (value <= minimum if strict else value < minimum):
             relation = ">" if strict else ">="
-            self._error(full, f"must be {relation} {minimum:g}")
+            self._error(full, f"debe ser {relation} {minimum:g}")
             return None
         return int(value) if integer else float(value)
 
@@ -148,7 +148,7 @@ class _Parser:
 
         name = root.get("name", "Unnamed scenario")
         if not isinstance(name, str):
-            self._error("name", "must be a string")
+            self._error("name", "debe ser un texto")
             name = "Unnamed scenario"
 
         params = self._parameters(root.get("parameters"))
@@ -203,7 +203,7 @@ class _Parser:
                 kind = PositionKind(kind_raw)
             except ValueError:
                 allowed = ", ".join(k.value for k in PositionKind)
-                self._error(f"{path}.type", f"must be one of: {allowed}")
+                self._error(f"{path}.type", f"debe ser uno de: {allowed}")
                 continue
             height = radius = 0.0
             if kind is PositionKind.TOWER_CANDIDATE:
@@ -212,7 +212,7 @@ class _Parser:
             if None in (vid, x, y, height, radius):
                 continue
             if graph.has_vertex(vid):
-                self._error(f"{path}.id", f"duplicate id '{vid}' in elevated graph")
+                self._error(f"{path}.id", f"id '{vid}' repetido en el grafo elevado")
                 continue
             if kind is PositionKind.BASE:
                 bases.append(vid)
@@ -220,7 +220,7 @@ class _Parser:
                     continue  # reported below
             graph.add_vertex(Position(vid, x, y, kind, height, radius))
         if len(bases) != 1:
-            self._error("elevated_graph.vertices", f"exactly one base required, found {len(bases)}")
+            self._error("elevated_graph.vertices", f"debe haber exactamente una base y hay {len(bases)}")
 
         edges = self._list(obj.get("edges"), "elevated_graph.edges") or []
         for i, item in enumerate(edges):
@@ -237,7 +237,7 @@ class _Parser:
         foot_ok, foot = self._optional_time(e, "foot_time", path)
         moto_ok, moto = self._optional_time(e, "moto_time", path)
         if e.get("foot_time") is None and e.get("moto_time") is None:
-            self._error(path, "at least one of foot_time / moto_time is required")
+            self._error(path, "se requiere al menos foot_time o moto_time")
             return
         bridge = None
         if "bridge" in e:
@@ -246,7 +246,7 @@ class _Parser:
                 return
         if None in (eid, u, v) or not (foot_ok and moto_ok):
             return
-        if not self._edge_structure(graph, eid, u, v, path, "elevated graph"):
+        if not self._edge_structure(graph, eid, u, v, path, "grafo elevado"):
             return
         graph.add_edge(ElevatedEdge(eid, u, v, foot, moto, bridge))
 
@@ -268,21 +268,21 @@ class _Parser:
         if None in (max_r, cur, rebuild, crew):
             return None
         if cur > max_r:
-            self._error(f"{path}.resistance", "cannot exceed max_resistance")
+            self._error(f"{path}.resistance", "no puede superar max_resistance")
             return None
         return Bridge(max_r, cur, rebuild, crew)
 
     def _edge_structure(self, graph, eid: str, u: str, v: str, path: str, label: str) -> bool:
         ok = True
         if graph.has_edge(eid):
-            self._error(f"{path}.id", f"duplicate edge id '{eid}' in {label}")
+            self._error(f"{path}.id", f"id de arista '{eid}' repetido en el {label}")
             ok = False
         for key, end in (("from", u), ("to", v)):
             if not graph.has_vertex(end):
-                self._error(f"{path}.{key}", f"unknown vertex '{end}'")
+                self._error(f"{path}.{key}", f"el vértice '{end}' no existe")
                 ok = False
         if u == v:
-            self._error(path, "self-loops are not allowed")
+            self._error(path, "no se permiten lazos (origen igual al destino)")
             ok = False
         return ok
 
@@ -303,7 +303,7 @@ class _Parser:
             if None in (vid, x, y):
                 continue
             if graph.has_vertex(vid):
-                self._error(f"{path}.id", f"duplicate id '{vid}' in maze graph")
+                self._error(f"{path}.id", f"id '{vid}' repetido en el grafo del laberinto")
                 continue
             graph.add_vertex(MazeVertex(vid, x, y))
 
@@ -320,7 +320,7 @@ class _Parser:
             speed = self._number(e, "speed", path, minimum=0, strict=True)
             if None in (eid, u, v, length, speed):
                 continue
-            if self._edge_structure(graph, eid, u, v, path, "maze graph"):
+            if self._edge_structure(graph, eid, u, v, path, "grafo del laberinto"):
                 graph.add_edge(Corridor(eid, u, v, length, speed))
 
         entrance = self._id(obj, "entrance", "maze_graph")
@@ -329,15 +329,15 @@ class _Parser:
             return graph
         missing = [t for t in (entrance, exit_) if not graph.has_vertex(t)]
         for t in missing:
-            self._error("maze_graph", f"terminal '{t}' is not a maze vertex")
+            self._error("maze_graph", f"'{t}' no es un vértice del laberinto")
         if missing:
             return graph
         if entrance == exit_:
-            self._error("maze_graph", "entrance and exit must be different")
+            self._error("maze_graph", "la entrada y la salida deben ser distintas")
             return graph
         graph.set_terminals(entrance, exit_)
         if not connected(graph, entrance, exit_):
-            self._error("maze_graph", f"no path between entrance '{entrance}' and exit '{exit_}'")
+            self._error("maze_graph", f"no hay camino entre la entrada '{entrance}' y la salida '{exit_}'")
         return graph
 
     def _units(self, raw: Any) -> dict[SoldierKind, UnitSpec] | None:
@@ -352,7 +352,7 @@ class _Parser:
             try:
                 kind = SoldierKind(key)
             except ValueError:
-                self._error(path, "unknown unit type")
+                self._error(path, "tipo de soldado desconocido")
                 continue
             u = self._obj(spec, path)
             if u is None:
@@ -378,7 +378,7 @@ class _Parser:
             try:
                 kind = EnemyKind(key)
             except ValueError:
-                self._error(path, "unknown enemy type")
+                self._error(path, "tipo de máquina desconocido")
                 continue
             s = self._obj(spec, path)
             if s is None:
@@ -399,14 +399,14 @@ class _Parser:
             try:
                 EnemyKind(key)
             except ValueError:
-                self._error(f"convoy.{key}", "unknown enemy type")
+                self._error(f"convoy.{key}", "tipo de máquina desconocido")
         for kind in EnemyKind:
             n = self._number(obj, kind.value, "convoy", minimum=0, integer=True, default=0)
             if n is not None:
                 counts[kind] = n
         composition = ConvoyComposition(counts)
         if composition.total == 0:
-            self._error("convoy", "must contain at least one enemy unit")
+            self._error("convoy", "debe tener al menos una máquina")
         return composition
 
     def _helicopters(self, raw: Any, elevated: ElevatedGraph | None) -> list[HelicopterSpec]:
@@ -426,15 +426,15 @@ class _Parser:
             if None in (hid, home, speed, cost, uses):
                 continue
             if hid in seen:
-                self._error(f"{path}.id", f"duplicate helicopter id '{hid}'")
+                self._error(f"{path}.id", f"id de helicóptero '{hid}' repetido")
                 continue
             seen.add(hid)
             if elevated is not None:
                 if not elevated.has_vertex(home):
-                    self._error(f"{path}.home", f"unknown position '{home}'")
+                    self._error(f"{path}.home", f"la posición '{home}' no existe")
                     continue
                 if elevated.vertex(home).kind not in (PositionKind.BASE, PositionKind.HELIPAD):
-                    self._error(f"{path}.home", "must be the base or a helipad")
+                    self._error(f"{path}.home", "debe ser la base o un helipuerto")
                     continue
             result.append(HelicopterSpec(hid, home, speed, cost, uses))
         return result
@@ -443,9 +443,9 @@ class _Parser:
         on_foot = reachable(elevated, elevated.base_id, lambda e: e.allows(TransportMode.FOOT))
         candidates = list(elevated.candidates())
         if not candidates:
-            self.warnings.append("elevated graph has no tower candidates")
+            self.warnings.append("el grafo elevado no tiene candidatos a torre")
         for c in candidates:
             if c.id not in on_foot:
                 self.warnings.append(
-                    f"candidate '{c.id}' is outside the base's walking component and cannot be selected"
+                    f"el candidato '{c.id}' está fuera de la componente que se recorre a pie desde la base y no podrá seleccionarse"
                 )

@@ -2,7 +2,7 @@
 
 El usuario selecciona el archivo desde la interfaz (no hay rutas fijas). El cargador
 (`src/defense/scenario/loader.py`) reporta **todos** los errores encontrados, cada uno con su ruta
-dentro del JSON (por ejemplo `elevated_graph.edges[3].foot_time: must be > 0`), y solo construye el
+dentro del JSON (por ejemplo `elevated_graph.edges[3].foot_time: debe ser > 0`), y solo construye el
 escenario si no hay ninguno. Las observaciones que no impiden simular se devuelven como advertencias.
 
 ## Unidades
