@@ -1,0 +1,107 @@
+{
+  "name": "Inválido: muchos errores",
+  "parameters": {
+    "budget": -10,
+    "max_towers": 0,
+    "d0": 0,
+    "alpha": -1,
+    "beta": 0.1
+  },
+  "elevated_graph": {
+    "vertices": [
+      {
+        "id": "B",
+        "x": 5,
+        "y": 5,
+        "type": "base"
+      },
+      {
+        "id": "B2",
+        "x": 9,
+        "y": 9,
+        "type": "base"
+      },
+      {
+        "id": "T1",
+        "x": -3,
+        "y": 10,
+        "type": "tower_candidate",
+        "height": 1
+      },
+      {
+        "id": "T1",
+        "x": 20,
+        "y": 10,
+        "type": "castillo"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "B",
+        "to": "NOEXISTE",
+        "foot_time": 5
+      },
+      {
+        "id": "e2",
+        "from": "B",
+        "to": "B",
+        "foot_time": 5
+      },
+      {
+        "id": "e3",
+        "from": "B",
+        "to": "T1"
+      },
+      {
+        "id": "e4",
+        "from": "B",
+        "to": "T1",
+        "foot_time": 3,
+        "bridge": {
+          "max_resistance": 2,
+          "resistance": 5,
+          "rebuild_time": 10
+        }
+      }
+    ]
+  },
+  "maze_graph": {
+    "entrance": "A",
+    "exit": "A",
+    "vertices": [
+      {
+        "id": "A",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "Z",
+        "x": 10,
+        "y": 0
+      }
+    ],
+    "edges": [
+      {
+        "id": "c1",
+        "from": "A",
+        "to": "Z",
+        "length": 10,
+        "speed": 0
+      }
+    ]
+  },
+  "convoy": {
+    "tank": 0,
+    "dragon": 3
+  },
+  "helicopters": [
+    {
+      "id": "H",
+      "home": "T1",
+      "speed": 10,
+      "cost": 100,
+      "max_uses": 1
+    }
+  ]
+}

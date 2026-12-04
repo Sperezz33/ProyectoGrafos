@@ -45,6 +45,21 @@ def test_every_scenario_file_is_valid():
         load_scenario(path)
 
 
+@pytest.mark.parametrize(
+    "name, expected",
+    [
+        ("muchos_errores.json", ["exactly one base", "self-loops", "must be different", "unknown enemy type"]),
+        ("laberinto_sin_camino.json", ["no path between entrance"]),
+        ("json_malformado.json", ["invalid JSON at line 3"]),
+    ],
+)
+def test_invalid_example_files(name, expected):
+    with pytest.raises(ScenarioError) as info:
+        load_scenario(SCENARIOS / "invalid" / name)
+    for fragment in expected:
+        assert any(fragment in e for e in info.value.errors), (fragment, info.value.errors)
+
+
 def test_invalid_json_reports_position(tmp_path):
     bad = tmp_path / "bad.json"
     bad.write_text("{ not json", encoding="utf-8")

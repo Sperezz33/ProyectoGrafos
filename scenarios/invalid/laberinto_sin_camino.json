@@ -1,0 +1,82 @@
+{
+  "name": "Inválido: laberinto sin camino",
+  "parameters": {
+    "budget": 500,
+    "max_towers": 1,
+    "d0": 10,
+    "alpha": 0.5,
+    "beta": 0.1
+  },
+  "elevated_graph": {
+    "vertices": [
+      {
+        "id": "B",
+        "x": 5,
+        "y": 5,
+        "type": "base"
+      },
+      {
+        "id": "T",
+        "x": 10,
+        "y": 10,
+        "type": "tower_candidate",
+        "height": 1,
+        "watch_radius": 8
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "B",
+        "to": "T",
+        "foot_time": 4,
+        "moto_time": 2
+      }
+    ]
+  },
+  "maze_graph": {
+    "entrance": "IN",
+    "exit": "OUT",
+    "vertices": [
+      {
+        "id": "IN",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "A",
+        "x": 10,
+        "y": 0
+      },
+      {
+        "id": "B",
+        "x": 20,
+        "y": 0
+      },
+      {
+        "id": "OUT",
+        "x": 30,
+        "y": 0
+      }
+    ],
+    "edges": [
+      {
+        "id": "c1",
+        "from": "IN",
+        "to": "A",
+        "length": 10,
+        "speed": 1
+      },
+      {
+        "id": "c2",
+        "from": "B",
+        "to": "OUT",
+        "length": 10,
+        "speed": 1
+      }
+    ]
+  },
+  "convoy": {
+    "robot": 3
+  }
+}
