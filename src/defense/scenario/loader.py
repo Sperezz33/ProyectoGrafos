@@ -37,6 +37,9 @@ from defense.core.models import (
     UnitSpec,
 )
 
+MAX_TICK = 0.5  # seconds; coarser ticks would blur the attack frequencies
+STATEMENT_TIME_LIMIT = 300.0  # seconds, fixed by the statement for victory by resistance
+
 
 class ScenarioError(ValueError):
     """Raised when a scenario file cannot be loaded; ``errors`` lists every problem."""
@@ -179,6 +182,18 @@ class _Parser:
             "time_limit": self._number(obj, "time_limit", p, minimum=0, strict=True, default=300.0),
             "tick": self._number(obj, "tick", p, minimum=0, strict=True, default=0.1),
         }
+        tick = values["tick"]
+        if tick is not None:
+            # the clock only advances in ticks: 1 s must be a whole number of
+            # ticks so the 1, 2 and 5 s attack periods of the statement are exact
+            per_second = 1.0 / tick
+            if tick > MAX_TICK + 1e-9 or abs(per_second - round(per_second)) > 1e-6:
+                self._error(f"{p}.tick", f"debe dividir 1 s en partes iguales y ser <= {MAX_TICK} (por ejemplo 0.1, 0.2, 0.25 o 0.5)")
+                values["tick"] = None
+        if values["time_limit"] is not None and values["time_limit"] != STATEMENT_TIME_LIMIT:
+            self.warnings.append(
+                f"parameters.time_limit = {values['time_limit']:g} s: el enunciado fija {STATEMENT_TIME_LIMIT:g} s para la victoria por resistencia"
+            )
         if any(v is None for v in values.values()):
             return None
         return Parameters(**values)  # type: ignore[arg-type]
@@ -364,6 +379,8 @@ class _Parser:
             freq = self._number(u, "frequency", path, minimum=0, strict=True, default=base.frequency)
             if None not in (cost, dmg, rng, freq):
                 units[kind] = UnitSpec(kind, cost, dmg, rng, freq)
+                if units[kind] != base:
+                    self.warnings.append(f"{path}: cambia la tabla de unidades del enunciado (costo, daño, alcance o frecuencia)")
         return units
 
     def _enemies(self, raw: Any) -> dict[EnemyKind, EnemySpec] | None:
@@ -388,6 +405,8 @@ class _Parser:
             reward = self._number(s, "reward", path, minimum=0, integer=True, default=base.reward)
             if None not in (hp, reward):
                 enemies[kind] = EnemySpec(kind, hp, reward)
+                if enemies[kind] != base:
+                    self.warnings.append(f"{path}: cambia la resistencia o la recompensa del enunciado")
         return enemies
 
     def _convoy(self, raw: Any) -> ConvoyComposition | None:

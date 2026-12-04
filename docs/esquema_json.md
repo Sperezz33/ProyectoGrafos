@@ -32,8 +32,8 @@ Todas las magnitudes usan unidades consistentes: coordenadas, longitudes y alcan
 | `d0` | número | > 0 (D<sub>0</sub>) | — |
 | `alpha` | número | ≥ 0 (α) | — |
 | `beta` | número | ≥ 0 (β) | — |
-| `time_limit` | número | > 0 | 300 |
-| `tick` | número | > 0, paso del reloj lógico | 0.1 |
+| `time_limit` | número | > 0; el enunciado fija 300 (otro valor genera una advertencia) | 300 |
+| `tick` | número | paso del reloj lógico: ≤ 0.5 y divide 1 s en partes iguales (0.1, 0.2, 0.25, 0.5…), para que los periodos de ataque de 1, 2 y 5 s sean exactos | 0.1 |
 
 ## `elevated_graph`
 
@@ -99,7 +99,8 @@ Claves `tank`, `truck`, `robot` con enteros ≥ 0 (ausente = 0). El total debe s
 ## `units` (opcional)
 
 Claves `infantry`, `sniper`, `artillery`; cada una con `cost`, `damage`, `range`, `frequency`.
-Los campos omitidos toman los valores del enunciado:
+Los campos omitidos toman los valores del enunciado. Es una extensión para experimentar: si un valor difiere
+del enunciado, el cargador lo acepta pero muestra una advertencia al abrir el escenario (lo mismo con `enemy_types`).
 
 | Unidad | cost | damage | range | frequency |
 |---|---|---|---|---|

@@ -316,13 +316,13 @@ def test_step_stops_when_the_convoy_reaches_the_exit(data):
     # With a coarse tick the arrival falls inside a step; the step must end at
     # the arrival instant so no later attack can turn the defeat into a victory.
     d = copy.deepcopy(data)
-    d["parameters"]["tick"] = 7.0
+    d["parameters"]["tick"] = 0.5  # the coarsest tick the loader accepts
     reference = Simulation(parse_scenario(copy.deepcopy(data)))
     reference.run_to_end()
     sim = Simulation(parse_scenario(d))
     assert sim.run_to_end() is Outcome.DEFEAT
     assert sim.time == pytest.approx(reference.time)
-    assert sim.time % 7.0 != pytest.approx(0.0)
+    assert sim.time % 0.5 != pytest.approx(0.0)  # ended inside a step, not at its end
 
 
 # ------------------------------------------------------------ tower editing
@@ -364,3 +364,22 @@ def test_outside_tree_candidate_cannot_become_a_tower():
     sim = Simulation(parse_scenario(d))
     refused = sim.toggle_tower("C8")
     assert not refused.ok and "T_E" in refused.message
+
+
+def test_reach_query_tells_which_specialties_can_fire(data):
+    sim = sim_of(data)
+    assert sim.corridors_in_reach("T1", SNI)  # snipers reach the maze from T1
+    assert not sim.corridors_in_reach("T3", INF)  # T3 is 8 units away; infantry reaches 5 * (1 + 0.1 * 1) = 5.5
+
+
+def test_loader_rejects_ticks_that_distort_attack_frequencies(data):
+    from defense.scenario.loader import ScenarioError
+
+    for bad in (0.3, 0.7, 2.0):
+        d = copy.deepcopy(data)
+        d["parameters"]["tick"] = bad
+        with pytest.raises(ScenarioError):
+            parse_scenario(d)
+    d = copy.deepcopy(data)
+    d["parameters"]["tick"] = 0.25
+    assert parse_scenario(d).parameters.tick == 0.25

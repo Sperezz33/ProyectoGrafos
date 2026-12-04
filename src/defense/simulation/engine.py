@@ -29,7 +29,7 @@ from defense.algorithms.danger import CorridorDanger, Threat, danger_map, weight
 from defense.algorithms.mst import SpanningTree, minimum_spanning_tree
 from defense.algorithms.shortest_path import Path
 from defense.algorithms.tower_selection import TowerPlan, coverage_of, select_towers
-from defense.core.models import BridgeState, EnemyKind, SoldierKind, TransportMode
+from defense.core.models import BridgeState, EnemyKind, SoldierKind, TransportMode, segment_distance
 from defense.scenario.loader import Scenario
 from defense.simulation.combat import Attack, resolve_combat
 from defense.simulation.convoy import Convoy
@@ -263,6 +263,21 @@ class Simulation:
                     self._convoy_decide()
 
     # ============================================================== convoy
+    def corridors_in_reach(self, position_id: str, kind: SoldierKind) -> list[str]:
+        """Corridors some point of which a soldier of ``kind`` would reach from that position.
+
+        Uses R_ef = R_base * (1 + beta * z) of the position. Only an aid for the
+        player (combat itself checks the convoy position): O(M) for M corridors.
+        """
+        p = self.elevated.vertex(position_id)
+        reach = self.scenario.units[kind].effective_range(p.height, self.params.beta)
+        result = []
+        for c in self.maze.edges():
+            a, b = self.maze.vertex(c.u), self.maze.vertex(c.v)
+            if segment_distance(p.x, p.y, a.x, a.y, b.x, b.y) <= reach + EPS:
+                result.append(c.id)
+        return result
+
     def threats(self) -> list[Threat]:
         """Stationed soldiers as seen by the convoy (soldiers in transit never count)."""
         result = []
