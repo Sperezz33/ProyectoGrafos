@@ -102,3 +102,11 @@ tests/          Pruebas con pytest
 ```
 
 El esquema del archivo de escenario está documentado en [`docs/esquema_json.md`](docs/esquema_json.md).
+
+## Créditos de imágenes
+
+Las torres, máquinas, soldados del mapa, efectos e íconos de botones usan imágenes de
+[Kenney](https://www.kenney.nl) con licencia CC0 (dominio público): los paquetes
+[Tower Defense (Top-Down)](https://kenney.nl/assets/tower-defense-top-down) y
+[Game Icons](https://kenney.nl/assets/game-icons). Están en `src/defense/ui/assets/`
+(ver `LICENSE.txt`). Si falta algún archivo, el juego dibuja la figura con primitivas de Pygame.

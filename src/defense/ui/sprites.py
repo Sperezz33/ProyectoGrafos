@@ -1,4 +1,10 @@
-"""Procedural sprites: every figure is drawn with Pygame primitives (no image files).
+"""Sprites for the map and the panels.
+
+Towers, machines, map soldiers and UI icons use the Kenney images in
+``ui/assets`` (CC0) when they are available; every function falls back to a
+figure drawn with Pygame primitives, so the game works without the files.
+The base, helipads, helicopters, motorcycles and the side-view soldiers of the
+recruit cards are always procedural.
 
 All functions take the target surface, a centre point in screen pixels and a
 ``scale`` factor, so the same figure is used on the map (small) and on the
@@ -11,9 +17,29 @@ import math
 
 import pygame
 
+from defense.ui import assets
 from defense.ui.widgets import Theme
 
 Point = tuple[float, float]
+
+ENEMY_TINT = (255, 150, 125)  # beige Kenney hull -> oxide, the machines' colour
+TROOPER_IMAGES = {
+    "infantry": ("units/soldier_infantry", None),
+    "sniper": ("units/soldier_sniper", (215, 200, 255)),
+    "artillery": ("units/soldier_artillery", (255, 200, 140)),
+}
+ICON_IMAGES = {
+    "inspect": "icons/inspect",
+    "rebuild": "icons/rebuild",
+    "play": "icons/play",
+    "pause": "icons/pause",
+    "step": "icons/step",
+    "restart": "icons/restart",
+    "load": "icons/load",
+    "undo": "icons/undo",
+    "trophy": "icons/trophy",
+    "warning": "icons/warning",
+}
 
 
 def _rot(points: list[Point], center: Point, angle: float, scale: float) -> list[Point]:
@@ -29,7 +55,15 @@ def _p(center: Point, x: float, y: float, s: float) -> tuple[int, int]:
 
 # ======================================================================= map
 def tower(surf, c: Point, s: float = 1.0, active: bool = True) -> None:
-    """Watchtower: two legs, a platform, a cabin and a roof."""
+    """Watchtower: Kenney turret on its base; a dim empty pad for a candidate."""
+    if active and assets.image(("units/tower_base", "units/turret"), round(28 * s)) is not None:
+        # amber ring = owned by the resistance; the Kenney turret keeps its own colours
+        pygame.draw.circle(surf, Theme.PANEL, (round(c[0]), round(c[1])), round(17 * s))
+        pygame.draw.circle(surf, Theme.SIGNAL, (round(c[0]), round(c[1])), round(17 * s), max(2, round(2 * s)))
+        assets.blit(surf, ("units/tower_base", "units/turret"), c, round(28 * s))
+        return
+    if not active and assets.blit(surf, "units/candidate_base", c, round(24 * s), alpha=170):
+        return
     ink = Theme.SIGNAL if active else Theme.CHALK_DIM
     w = max(1, round(2 * s))
     pygame.draw.line(surf, ink, _p(c, -7, 11, s), _p(c, -4, -2, s), w)
@@ -114,6 +148,18 @@ def soldier(surf, c: Point, kind: str, s: float = 1.0, selected: bool = False) -
         pygame.draw.polygon(surf, Theme.CHALK, tube)
 
 
+def trooper(surf, c: Point, kind: str, s: float = 1.0, selected: bool = False, heading: float = -math.pi / 2) -> None:
+    """Top-down soldier for the map, ringed with its specialty colour."""
+    name, tint = TROOPER_IMAGES[kind]
+    color = Theme.SOLDIER[kind]
+    if selected:
+        pygame.draw.circle(surf, Theme.QUERY, (round(c[0]), round(c[1])), round(11 * s), max(1, round(2 * s)))
+    pygame.draw.circle(surf, Theme.PANEL, (round(c[0]), round(c[1])), round(8 * s))
+    pygame.draw.circle(surf, color, (round(c[0]), round(c[1])), round(8 * s), max(1, round(2 * s)))
+    if not assets.blit(surf, name, c, round(13 * s), heading, tint):
+        soldier(surf, c, kind, s * 0.8)
+
+
 def motorcycle(surf, c: Point, s: float = 1.0, heading: float = 0.0) -> None:
     wheels = _rot([(-6, 3), (6, 3)], c, heading, s)
     for w in wheels:
@@ -125,6 +171,8 @@ def motorcycle(surf, c: Point, s: float = 1.0, heading: float = 0.0) -> None:
 
 # ================================================================ machines
 def tank(surf, c: Point, s: float = 1.0, heading: float = 0.0) -> None:
+    if assets.blit(surf, ("units/hull", "units/tank_turret"), c, round(24 * s), heading, ENEMY_TINT):
+        return
     hull = _rot([(-8, -5), (8, -5), (10, 0), (8, 5), (-8, 5)], c, heading, s)
     pygame.draw.polygon(surf, Theme.OXIDE, hull)
     pygame.draw.polygon(surf, Theme.PANEL, hull, max(1, round(s)))
@@ -134,6 +182,8 @@ def tank(surf, c: Point, s: float = 1.0, heading: float = 0.0) -> None:
 
 
 def truck(surf, c: Point, s: float = 1.0, heading: float = 0.0) -> None:
+    if assets.blit(surf, "units/hull", c, round(19 * s), heading, (255, 185, 150)):
+        return
     box = _rot([(-9, -4), (2, -4), (2, 4), (-9, 4)], c, heading, s)
     cab = _rot([(3, -4), (8, -4), (10, -1), (10, 4), (3, 4)], c, heading, s)
     pygame.draw.polygon(surf, Theme.OXIDE, box)
@@ -142,6 +192,8 @@ def truck(surf, c: Point, s: float = 1.0, heading: float = 0.0) -> None:
 
 
 def robot(surf, c: Point, s: float = 1.0, heading: float = 0.0, phase: float = 0.0) -> None:
+    if assets.blit(surf, "units/robot", c, round(15 * s), heading):
+        return
     head = pygame.Rect(0, 0, round(9 * s), round(8 * s))
     head.center = _p(c, 0, -3, s)
     stride = math.sin(phase) * 2
@@ -160,6 +212,8 @@ ENEMY_SPRITES = {"tank": tank, "truck": truck, "robot": robot}
 # ===================================================================== icons
 def icon(surf, name: str, c: Point, color, s: float = 1.0) -> None:
     """Toolbar / button icons, ~20 px at s = 1."""
+    if name in ICON_IMAGES and assets.blit(surf, ICON_IMAGES[name], c, round(18 * s), tint=tuple(color[:3])):
+        return
     w = max(1, round(2 * s))
     x, y = c
     if name == "inspect":

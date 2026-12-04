@@ -264,7 +264,7 @@ class MapRenderer:
             p = sim.elevated.vertex(vid)
             c = self.camera.to_screen(p.x, p.y)
             color = Theme.MINT if ok else Theme.OXIDE
-            pygame.draw.circle(surface, color, c, int(17 + 4 * pulse), 2 if ok else 1)
+            pygame.draw.circle(surface, color, c, int(22 + 4 * pulse), 3 if ok else 2)
         for eid in hl.valid_edges:
             e = sim.elevated.edge(eid)
             a, b = sim.elevated.vertex(e.u), sim.elevated.vertex(e.v)
@@ -369,6 +369,7 @@ class MapRenderer:
     def _soldiers(self, surface, sim: Simulation, hl: Highlights) -> None:
         buckets: dict[tuple[int, int], int] = {}
         moves = sim.transport.moves
+        convoy_xy = self.camera.to_screen(*sim.convoy.position(sim.time))
         for sid in sorted(sim.soldiers):
             s = sim.soldiers[sid]
             if s.state is SoldierState.AIRBORNE:
@@ -379,9 +380,9 @@ class MapRenderer:
             n = buckets.get(base, 0)
             buckets[base] = n + 1
             if s.state is SoldierState.STATIONED:
-                c = (base[0] - 9 + 9 * (n % 3), base[1] - 30)  # on the tower platform
+                c = (base[0] - 18 + 18 * (n % 3), base[1] - 27)  # in a row above the turret
             else:
-                c = (base[0] - 12 + 10 * (n % 4), base[1] + 20 + 14 * (n // 4))
+                c = (base[0] - 9 + 18 * (n % 4), base[1] + 23 + 18 * (n // 4))
             move = moves.get(s.task or "")
             if move is not None and move.mode is TransportMode.MOTO and move.edge is not None and n % 2 == 0:
                 a = sim.elevated.vertex(move.vertex)
@@ -392,5 +393,13 @@ class MapRenderer:
                 pygame.draw.circle(surface, Theme.OXIDE, c, 11, 2)
             elif s.state is SoldierState.REBUILDING:
                 pygame.draw.circle(surface, Theme.BRIDGE_REBUILD, c, 11, 2)
-            sprites.soldier(surface, c, s.kind.value, 1.0, selected=sid in hl.selected_soldiers)
+            heading = -math.pi / 2
+            if s.state is SoldierState.STATIONED:  # stationed soldiers aim at the convoy
+                heading = math.atan2(convoy_xy[1] - c[1], convoy_xy[0] - c[0])
+            elif move is not None and move.edge is not None:
+                a = self.camera.to_screen(*sim.transport.ground_position(move))
+                b = sim.elevated.vertex(move.next_vertex)
+                tb = self.camera.to_screen(b.x, b.y)
+                heading = math.atan2(tb[1] - a[1], tb[0] - a[0])
+            sprites.trooper(surface, c, s.kind.value, 1.0, selected=sid in hl.selected_soldiers, heading=heading)
             self.soldier_spots[sid] = c

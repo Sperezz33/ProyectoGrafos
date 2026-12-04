@@ -1,0 +1,9 @@
+Images in this folder come from two packs by Kenney (www.kenney.nl),
+released under Creative Commons Zero (CC0 1.0):
+http://creativecommons.org/publicdomain/zero/1.0/
+
+  units/  Tower Defense (Top-Down)  https://kenney.nl/assets/tower-defense-top-down
+  icons/  Game Icons                https://kenney.nl/assets/game-icons
+
+Files were renamed; some are tinted at run time. Credit is not mandatory
+under CC0, but we thank Kenney for them.

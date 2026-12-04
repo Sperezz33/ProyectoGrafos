@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 import pygame
 
 from defense.simulation.engine import Simulation
+from defense.ui import assets
 from defense.ui.camera import Camera
 from defense.ui.widgets import Theme, font
 
@@ -109,6 +110,10 @@ class Effects:
         p0 = (ax + (bx - ax) * tail, ay + (by - ay) * tail)
         p1 = (ax + (bx - ax) * head, ay + (by - ay) * head)
         pygame.draw.line(surface, fx.color, p0, p1, fx.width)
+        if fx.width >= 4 and head < 1.0:  # artillery: a rocket flies along the trail
+            angle = math.atan2(by - ay, bx - ax)
+            if assets.blit(surface, "units/rocket", p1, 16, angle + math.pi / 2):  # the image points up
+                return
         pygame.draw.circle(surface, Theme.CHALK, p1, fx.width)
 
     @staticmethod
@@ -120,6 +125,9 @@ class Effects:
 
     @staticmethod
     def _draw_explosion(surface, fx: _Effect, t: float) -> None:
+        assets.blit(surface, "units/smoke", (fx.a[0], fx.a[1] - 10 * t), int(18 + 26 * t), alpha=int(200 * (1 - t)))
+        if t < 0.55:
+            assets.blit(surface, "units/fire", fx.a, int(14 + 16 * t), alpha=int(255 * (1 - t / 0.55)))
         r = int(4 + 18 * t)
         core = (255, int(200 - 120 * t), int(90 - 60 * t))
         if t < 0.6:

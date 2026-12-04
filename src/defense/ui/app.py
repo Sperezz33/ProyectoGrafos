@@ -1146,7 +1146,7 @@ class App:
         if defeat:
             sprites.tank(screen, (rect.x + 50, rect.y + 46), 2.2)
         else:
-            sprites.base(screen, (rect.x + 50, rect.y + 52), 1.8)
+            sprites.icon(screen, "trophy", (rect.x + 50, rect.y + 50), Theme.MINT, 2.6)
         verdict = sim.outcome.value[0].upper() + sim.outcome.value[1:]
         label = font(38, True).render(verdict, True, color)
         screen.blit(label, (rect.x + 96, rect.y + 18))
@@ -1163,7 +1163,8 @@ class App:
         pygame.draw.rect(screen, Theme.PLAN, rect)
         pygame.draw.line(screen, Theme.OXIDE, rect.topleft, rect.topright, 4)
         y = rect.y + 16
-        y += draw_text(screen, f"No se cargó el escenario: {len(self.errors)} problema(s) por corregir en el JSON", (rect.x + 20, y), 20, Theme.BAD, bold=True)
+        sprites.icon(screen, "warning", (rect.x + 34, y + 13), Theme.BAD, 1.4)
+        y += draw_text(screen, f"No se cargó el escenario: {len(self.errors)} problema(s) por corregir en el JSON", (rect.x + 56, y), 20, Theme.BAD, bold=True)
         y += 8
         for err in self.errors:
             if y > rect.bottom - 50:
