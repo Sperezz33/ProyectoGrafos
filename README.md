@@ -47,6 +47,7 @@ por ejemplo `scenarios/basic.json`; la ruta no está fija en el código.
 | `bridges.json` | Torres alcanzables solo por puentes frágiles (resistencia 1–2) con cuadrillas de 0, 1 y 2 soldados. |
 | `helicopters.json` | Torres lejanas a pie, tres helicópteros con distinta velocidad, costo y base; reparto de excedentes. |
 | `reroute.json` | Laberinto con muchos caminos y α alto: el convoy esquiva las torres defendidas. |
+| `resistencia.json` | Desfiladero lento y un desvío largo (más de 300 s). Con francotiradores en ambos extremos del desfiladero el convoy toma el desvío y se gana por resistencia; si también se defiende el desvío, vuelve al desfiladero. |
 | `complex.json` | Escenario grande: 4 puentes, tramos solo a pie / solo en moto, 2 helicópteros y un candidato inalcanzable a pie (advertencia). |
 | `invalid/*.json` | Archivos con errores para mostrar la validación (muchos errores a la vez, laberinto sin camino, JSON malformado). |
 

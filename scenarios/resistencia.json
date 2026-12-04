@@ -1,0 +1,259 @@
+{
+  "name": "Asedio del desfiladero",
+  "parameters": {
+    "budget": 1000,
+    "max_towers": 4,
+    "d0": 20.0,
+    "alpha": 0.3,
+    "beta": 0.1,
+    "time_limit": 300,
+    "tick": 0.1
+  },
+  "elevated_graph": {
+    "vertices": [
+      {
+        "id": "B",
+        "x": 65,
+        "y": 8,
+        "type": "base"
+      },
+      {
+        "id": "P1",
+        "x": 65,
+        "y": 22,
+        "type": "transit"
+      },
+      {
+        "id": "T1",
+        "x": 48.5,
+        "y": 25,
+        "type": "tower_candidate",
+        "height": 3,
+        "watch_radius": 27
+      },
+      {
+        "id": "T2",
+        "x": 81.5,
+        "y": 25,
+        "type": "tower_candidate",
+        "height": 3,
+        "watch_radius": 27
+      },
+      {
+        "id": "T3",
+        "x": 40,
+        "y": 84,
+        "type": "tower_candidate",
+        "height": 2,
+        "watch_radius": 20
+      },
+      {
+        "id": "T4",
+        "x": 90,
+        "y": 84,
+        "type": "tower_candidate",
+        "height": 2,
+        "watch_radius": 20
+      },
+      {
+        "id": "H1",
+        "x": 20,
+        "y": 20,
+        "type": "helipad"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "B",
+        "to": "P1",
+        "foot_time": 5,
+        "moto_time": 2
+      },
+      {
+        "id": "e2",
+        "from": "P1",
+        "to": "T1",
+        "foot_time": 12,
+        "moto_time": 5
+      },
+      {
+        "id": "e3",
+        "from": "P1",
+        "to": "T2",
+        "foot_time": 12,
+        "moto_time": 5
+      },
+      {
+        "id": "e4",
+        "from": "B",
+        "to": "H1",
+        "foot_time": 20,
+        "moto_time": 8
+      },
+      {
+        "id": "p1",
+        "from": "T1",
+        "to": "T3",
+        "foot_time": 18,
+        "moto_time": 7,
+        "bridge": {
+          "max_resistance": 2,
+          "rebuild_time": 30,
+          "rebuild_crew": 1
+        }
+      },
+      {
+        "id": "p2",
+        "from": "T2",
+        "to": "T4",
+        "foot_time": 18,
+        "moto_time": 7,
+        "bridge": {
+          "max_resistance": 2,
+          "rebuild_time": 30,
+          "rebuild_crew": 0
+        }
+      },
+      {
+        "id": "e5",
+        "from": "T3",
+        "to": "T4",
+        "foot_time": 30,
+        "moto_time": 10
+      }
+    ]
+  },
+  "maze_graph": {
+    "entrance": "IN",
+    "exit": "OUT",
+    "vertices": [
+      {
+        "id": "IN",
+        "x": 0,
+        "y": 50
+      },
+      {
+        "id": "OUT",
+        "x": 130,
+        "y": 50
+      },
+      {
+        "id": "G1",
+        "x": 32,
+        "y": 50
+      },
+      {
+        "id": "G2",
+        "x": 65,
+        "y": 50
+      },
+      {
+        "id": "G3",
+        "x": 98,
+        "y": 50
+      },
+      {
+        "id": "N1",
+        "x": 15,
+        "y": 92
+      },
+      {
+        "id": "N2",
+        "x": 65,
+        "y": 100
+      },
+      {
+        "id": "N3",
+        "x": 115,
+        "y": 92
+      }
+    ],
+    "edges": [
+      {
+        "id": "c1",
+        "from": "IN",
+        "to": "G1",
+        "length": 32.0,
+        "speed": 0.6
+      },
+      {
+        "id": "c2",
+        "from": "G1",
+        "to": "G2",
+        "length": 33.0,
+        "speed": 0.6
+      },
+      {
+        "id": "c3",
+        "from": "G2",
+        "to": "G3",
+        "length": 33.0,
+        "speed": 0.6
+      },
+      {
+        "id": "c4",
+        "from": "G3",
+        "to": "OUT",
+        "length": 32.0,
+        "speed": 0.6
+      },
+      {
+        "id": "c5",
+        "from": "IN",
+        "to": "N1",
+        "length": 44.6,
+        "speed": 0.6
+      },
+      {
+        "id": "c6",
+        "from": "N1",
+        "to": "N2",
+        "length": 50.6,
+        "speed": 0.6
+      },
+      {
+        "id": "c7",
+        "from": "N2",
+        "to": "N3",
+        "length": 50.6,
+        "speed": 0.6
+      },
+      {
+        "id": "c8",
+        "from": "N3",
+        "to": "OUT",
+        "length": 44.6,
+        "speed": 0.6
+      },
+      {
+        "id": "c9",
+        "from": "G1",
+        "to": "N1",
+        "length": 45.3,
+        "speed": 0.6
+      },
+      {
+        "id": "c10",
+        "from": "G3",
+        "to": "N3",
+        "length": 45.3,
+        "speed": 0.6
+      }
+    ]
+  },
+  "convoy": {
+    "tank": 8,
+    "truck": 4,
+    "robot": 4
+  },
+  "helicopters": [
+    {
+      "id": "HELI-1",
+      "home": "H1",
+      "speed": 10,
+      "cost": 150,
+      "max_uses": 2
+    }
+  ]
+}
