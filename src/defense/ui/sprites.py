@@ -23,11 +23,12 @@ from defense.ui.widgets import Theme
 Point = tuple[float, float]
 
 ENEMY_TINT = (255, 150, 125)  # beige Kenney hull -> oxide, the machines' colour
-TROOPER_IMAGES = {
-    "infantry": ("units/soldier_infantry", None),
-    "sniper": ("units/soldier_sniper", (215, 200, 255)),
-    "artillery": ("units/soldier_artillery", (255, 200, 140)),
+TROOPER_IMAGES = {  # Kenney top-down soldier; the weapon tells the specialty apart
+    "infantry": "units/trooper_infantry",
+    "sniper": "units/trooper_sniper",
+    "artillery": "units/trooper_artillery",
 }
+FACING_UP = math.pi / 2  # rotation offset for images drawn pointing up (moto, helicopter)
 ICON_IMAGES = {
     "inspect": "icons/inspect",
     "rebuild": "icons/rebuild",
@@ -88,7 +89,11 @@ def tower(surf, c: Point, s: float = 1.0, active: bool = True) -> None:
 
 
 def base(surf, c: Point, s: float = 1.0) -> None:
-    """Command bunker with the resistance flag."""
+    """Command post: Kenney tent seen from above, with the resistance flag."""
+    if assets.blit(surf, "units/base_tent", c, round(24 * s)):
+        pygame.draw.line(surf, Theme.CHALK, _p(c, 10, -6, s), _p(c, 10, -22, s), max(1, round(2 * s)))
+        pygame.draw.polygon(surf, Theme.MINT, [_p(c, 11, -22, s), _p(c, 22, -18, s), _p(c, 11, -14, s)])
+        return
     body = pygame.Rect(0, 0, round(24 * s), round(13 * s))
     body.midbottom = _p(c, 0, 8, s)
     pygame.draw.rect(surf, Theme.CHALK, body, border_radius=round(5 * s))
@@ -111,6 +116,19 @@ def helipad(surf, c: Point, s: float = 1.0) -> None:
 
 
 def helicopter(surf, c: Point, s: float = 1.0, rotor: float = 0.0, heading: float = 0.0) -> None:
+    if assets.image("units/heli_body", 8) is not None:
+        # the image is dark: a pale disc keeps it readable on the blue map,
+        # and light blades spin on top of it
+        center = (round(c[0]), round(c[1]))
+        disc = pygame.Surface((round(36 * s), round(36 * s)), pygame.SRCALPHA)
+        pygame.draw.circle(disc, (*Theme.CHALK, 90), disc.get_rect().center, round(17 * s))
+        surf.blit(disc, disc.get_rect(center=center))
+        assets.blit(surf, "units/heli_body", c, round(64 * s), heading + FACING_UP, crop=False)
+        for k in (0, math.pi / 2):
+            blade = _rot([(-15, 0), (15, 0)], c, rotor + k, s)
+            pygame.draw.line(surf, Theme.CHALK, blade[0], blade[1], max(1, round(2 * s)))
+        pygame.draw.circle(surf, Theme.PANEL, center, max(1, round(2 * s)))
+        return
     body = _rot([(-8, -4), (6, -4), (10, 0), (6, 4), (-8, 4)], c, heading, s)
     tail = _rot([(-8, 0), (-18, 0)], c, heading, s)
     fin = _rot([(-18, -4), (-18, 4)], c, heading, s)
@@ -126,7 +144,16 @@ def helicopter(surf, c: Point, s: float = 1.0, rotor: float = 0.0, heading: floa
 
 
 def soldier(surf, c: Point, kind: str, s: float = 1.0, selected: bool = False) -> None:
-    """Little figure; the weapon tells the specialty apart (plus the colour)."""
+    """Soldier for cards and lists: specialty-coloured disc with the soldier image on it."""
+    if assets.image(TROOPER_IMAGES[kind], 8) is not None:
+        color = Theme.SOLDIER[kind]
+        center = (round(c[0]), round(c[1]))
+        if selected:
+            pygame.draw.circle(surf, Theme.QUERY, center, round(12 * s), max(1, round(2 * s)))
+        pygame.draw.circle(surf, color, center, round(9 * s))
+        pygame.draw.circle(surf, Theme.PANEL, center, round(9 * s), max(1, round(s)))
+        assets.blit(surf, TROOPER_IMAGES[kind], c, round(17 * s))
+        return
     color = Theme.SOLDIER[kind]
     if selected:
         pygame.draw.circle(surf, Theme.QUERY, _p(c, 0, -1, s), round(10 * s), max(1, round(2 * s)))
@@ -150,17 +177,19 @@ def soldier(surf, c: Point, kind: str, s: float = 1.0, selected: bool = False) -
 
 def trooper(surf, c: Point, kind: str, s: float = 1.0, selected: bool = False, heading: float = -math.pi / 2) -> None:
     """Top-down soldier for the map, ringed with its specialty colour."""
-    name, tint = TROOPER_IMAGES[kind]
+    name = TROOPER_IMAGES[kind]
     color = Theme.SOLDIER[kind]
     if selected:
         pygame.draw.circle(surf, Theme.QUERY, (round(c[0]), round(c[1])), round(11 * s), max(1, round(2 * s)))
     pygame.draw.circle(surf, Theme.PANEL, (round(c[0]), round(c[1])), round(8 * s))
     pygame.draw.circle(surf, color, (round(c[0]), round(c[1])), round(8 * s), max(1, round(2 * s)))
-    if not assets.blit(surf, name, c, round(13 * s), heading, tint):
+    if not assets.blit(surf, name, c, round(16 * s), heading):
         soldier(surf, c, kind, s * 0.8)
 
 
 def motorcycle(surf, c: Point, s: float = 1.0, heading: float = 0.0) -> None:
+    if assets.blit(surf, "units/moto", c, round(22 * s), heading + FACING_UP):
+        return
     wheels = _rot([(-6, 3), (6, 3)], c, heading, s)
     for w in wheels:
         pygame.draw.circle(surf, Theme.PANEL, w, round(4 * s))
@@ -192,7 +221,7 @@ def truck(surf, c: Point, s: float = 1.0, heading: float = 0.0) -> None:
 
 
 def robot(surf, c: Point, s: float = 1.0, heading: float = 0.0, phase: float = 0.0) -> None:
-    if assets.blit(surf, "units/robot", c, round(15 * s), heading):
+    if assets.blit(surf, "units/robot", c, round(16 * s), heading):
         return
     head = pygame.Rect(0, 0, round(9 * s), round(8 * s))
     head.center = _p(c, 0, -3, s)

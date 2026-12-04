@@ -1,9 +1,19 @@
-Images in this folder come from two packs by Kenney (www.kenney.nl),
-released under Creative Commons Zero (CC0 1.0):
+All images in this folder are released under Creative Commons Zero (CC0 1.0):
 http://creativecommons.org/publicdomain/zero/1.0/
 
-  units/  Tower Defense (Top-Down)  https://kenney.nl/assets/tower-defense-top-down
-  icons/  Game Icons                https://kenney.nl/assets/game-icons
+By Kenney (www.kenney.nl):
+  units/tower_base, candidate_base, turret, hull, tank_turret, rocket, fire, smoke
+        Tower Defense (Top-Down)  https://kenney.nl/assets/tower-defense-top-down
+  units/trooper_infantry, trooper_sniper, trooper_artillery, robot
+        Top-down Shooter          https://kenney.nl/assets/top-down-shooter
+  units/moto, base_tent
+        Racing Pack               https://kenney.nl/assets/racing-pack
+  icons/*
+        Game Icons                https://kenney.nl/assets/game-icons
 
-Files were renamed; some are tinted at run time. Credit is not mandatory
-under CC0, but we thank Kenney for them.
+By sujit1717 / Unlucky Studio (www.unluckystudio.com):
+  units/heli_body (downscaled from 1024 to 256 px)
+        Dark War Pack             https://opengameart.org/content/dark-war-pack
+
+Files were renamed; some are tinted or rotated at run time. Credit is not
+mandatory under CC0, but we thank the authors.

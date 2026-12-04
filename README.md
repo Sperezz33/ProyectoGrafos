@@ -105,8 +105,13 @@ El esquema del archivo de escenario está documentado en [`docs/esquema_json.md`
 
 ## Créditos de imágenes
 
-Las torres, máquinas, soldados del mapa, efectos e íconos de botones usan imágenes de
-[Kenney](https://www.kenney.nl) con licencia CC0 (dominio público): los paquetes
-[Tower Defense (Top-Down)](https://kenney.nl/assets/tower-defense-top-down) y
-[Game Icons](https://kenney.nl/assets/game-icons). Están en `src/defense/ui/assets/`
-(ver `LICENSE.txt`). Si falta algún archivo, el juego dibuja la figura con primitivas de Pygame.
+Las figuras e íconos usan imágenes con licencia CC0 (dominio público):
+
+- [Kenney](https://www.kenney.nl): [Tower Defense (Top-Down)](https://kenney.nl/assets/tower-defense-top-down)
+  (torres, tanques, efectos), [Top-down Shooter](https://kenney.nl/assets/top-down-shooter) (soldados y
+  robot), [Racing Pack](https://kenney.nl/assets/racing-pack) (moto y tienda de la base) y
+  [Game Icons](https://kenney.nl/assets/game-icons) (botones).
+- sujit1717 / Unlucky Studio: [Dark War Pack](https://opengameart.org/content/dark-war-pack) (helicóptero).
+
+Están en `src/defense/ui/assets/` (ver `LICENSE.txt`). El helipuerto se dibuja con primitivas de
+Pygame, y cualquier figura cuya imagen falte también.
