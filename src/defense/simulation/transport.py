@@ -122,7 +122,7 @@ class TransportManager:
             if soldier is None:
                 return CommandResult.fail(f"El soldado {sid} no existe.")
             if not soldier.available:
-                return CommandResult.fail(f"El soldado {sid} no está disponible ({soldier.state.value}).")
+                return CommandResult.fail(f"El soldado {sid} no está disponible (está en otra tarea).")
             vertices.add(soldier.vertex)
         if len(vertices) != 1:
             return CommandResult.fail("Los soldados deben estar en la misma posición.")
@@ -297,7 +297,8 @@ class TransportManager:
         edge = sim.elevated.edge(edge_id)
         bridge = edge.bridge
         if bridge.state is not BridgeState.DESTROYED:
-            return CommandResult.fail(f"El puente {edge_id} no está destruido ({bridge.state.value}).")
+            state = "en reconstrucción" if bridge.state is BridgeState.REBUILDING else "habilitado"
+            return CommandResult.fail(f"El puente {edge_id} no está destruido ({state}).")
         if bridge.rebuild_crew == 0:
             return CommandResult.fail(f"El puente {edge_id} se reconstruye solo.")
         if len(soldier_ids) != bridge.rebuild_crew:

@@ -29,7 +29,7 @@ from defense.algorithms.danger import CorridorDanger, Threat, danger_map, weight
 from defense.algorithms.mst import SpanningTree, minimum_spanning_tree
 from defense.algorithms.shortest_path import Path
 from defense.algorithms.tower_selection import TowerPlan, select_towers
-from defense.core.models import SoldierKind, TransportMode
+from defense.core.models import BridgeState, EnemyKind, SoldierKind, TransportMode
 from defense.scenario.loader import Scenario
 from defense.simulation.combat import Attack, resolve_combat
 from defense.simulation.convoy import Convoy
@@ -37,7 +37,16 @@ from defense.simulation.entities import Budget, CommandResult, Soldier, SoldierS
 from defense.simulation.events import EPS, EventKind, EventQueue
 from defense.simulation.transport import TransportManager
 
+# User-facing (Spanish) names; identifiers in code stay in English.
 SOLDIER_NAMES = {SoldierKind.INFANTRY: "infantería", SoldierKind.SNIPER: "francotirador", SoldierKind.ARTILLERY: "artillero"}
+ENEMY_NAMES = {EnemyKind.TANK: "tanque", EnemyKind.TRUCK: "camión", EnemyKind.ROBOT: "soldado robot"}
+BRIDGE_STATE_NAMES = {BridgeState.ENABLED: "habilitado", BridgeState.DESTROYED: "destruido", BridgeState.REBUILDING: "en reconstrucción"}
+
+
+def stop_reason_es(plan: TowerPlan) -> str:
+    if plan.stop_reason.startswith("reached K"):
+        return f"se alcanzó K = {len(plan.towers)}"
+    return "ningún candidato aporta cobertura nueva"
 
 
 class Phase(StrEnum):
@@ -91,7 +100,7 @@ class Simulation:
             "planificación",
             f"MST con {len(self.tree.edges)} aristas (peso {self.tree.total_weight:.1f}); "
             f"torres propuestas: {', '.join(self.plan.towers) or 'ninguna'} "
-            f"(cobertura {self.plan.coverage_ratio:.0%}; parada: {self.plan.stop_reason}).",
+            f"(cobertura {self.plan.coverage_ratio:.0%}; parada: {stop_reason_es(self.plan)}).",
         )
 
     # ================================================================= log
@@ -219,7 +228,7 @@ class Simulation:
                     self.budget.earn(enemy.spec.reward)
                     self.log(
                         "combate",
-                        f"{attack.soldier_id} ({attack.tower_id}) destruyó {enemy.id} ({enemy.kind.value}); "
+                        f"{attack.soldier_id} ({attack.tower_id}) destruyó {enemy.id} ({ENEMY_NAMES[enemy.kind]}); "
                         f"recompensa {enemy.spec.reward}, disponible {self.budget.available}.",
                     )
 
