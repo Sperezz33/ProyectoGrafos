@@ -219,8 +219,11 @@ class TransportManager:
         if move.vertex == move.destination:
             self._finish_move(move)
             return
-        if not move.route or not move.route[0].is_available(move.mode):
-            blocked_edge = move.route[0].id if move.route else None
+        # Re-plan from this vertex as soon as *any* remaining edge became unusable
+        # (e.g. a bridge further ahead collapsed), not only when reaching it.
+        lost = next((e for e in move.route if not e.is_available(move.mode)), None)
+        if not move.route or lost is not None:
+            blocked_edge = lost.id if lost is not None else None
             path = self._route(move.vertex, move.destination, move.mode)
             if path is None:
                 if not move.blocked:

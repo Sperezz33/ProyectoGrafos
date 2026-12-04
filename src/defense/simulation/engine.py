@@ -151,6 +151,13 @@ class Simulation:
         for event in self.events.pop_due(target):
             self.time = max(self.time, event.time)
             self._handle(event)
+            if self.convoy.reached_exit:
+                # A living machine at the exit ends the step at that instant:
+                # only attacks at this same time may still prevent the defeat.
+                target = self.time
+                for same_time in self.events.pop_due(target):
+                    self._handle(same_time)
+                break
         self.time = round(target, 9)
 
         self._combat()

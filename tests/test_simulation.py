@@ -106,18 +106,19 @@ def test_moto_wears_bridge_and_walkers_replan(data):
     sim = sim_of(data, g5={"max_resistance": 1, "rebuild_crew": 0, "rebuild_time": 20})
     rider, walker = buy(sim, INF, 2)
     assert sim.order_ground_move([rider], "P2", MOTO).ok  # B-P1-T2-P2: 5+4+2 = 11
-    assert sim.order_ground_move([walker], "P2", FOOT).ok  # planned via g5, reaches T2 at 22
+    assert sim.order_ground_move([walker], "P2", FOOT).ok  # planned B-P1-T2-(g5)-P2
     sim.start()
     sim.run_until(11.0)
     bridge = sim.elevated.edge("g5").bridge
     assert bridge.resistance == 0 and bridge.state is BridgeState.REBUILDING
     assert sim.elevated.has_edge("g5")
-    sim.run_until(22.0)
-    assert any("G2 recalcula desde T2" in e.message for e in sim.entries)
-    # T2-P1-T1-T3-P2 on foot: 10+8+14+11 = 43 -> arrives at 65
-    sim.run_until(64.9)
+    # the walker is still on g1 when g5 falls: it re-plans at the next vertex, P1 (t = 12)
+    sim.run_until(12.0)
+    assert any("G2 recalcula desde P1" in e.message for e in sim.entries)
+    # P1-T1-T3-P2 on foot: 8+14+11 = 33 -> arrives at 45
+    sim.run_until(44.9)
     assert sim.soldiers[walker].vertex != "P2"
-    sim.run_until(65.0)
+    sim.run_until(45.0)
     assert sim.soldiers[walker].vertex == "P2" and sim.soldiers[walker].state is SoldierState.IDLE
     # automatic rebuild at 11 + 20
     assert bridge.state is BridgeState.ENABLED and bridge.resistance == 1
@@ -290,3 +291,35 @@ def test_convoy_reroutes_around_defended_branch(data):
     sim.run_until(6.0)
     decision = sim.convoy.decisions[-1]
     assert decision.at == "M1" and decision.next_vertex != "M3"
+
+
+# ------------------------------------------------------------- audit fixes
+def test_ground_move_replans_at_next_vertex_when_a_later_bridge_falls(data):
+    # Moto B -> T4 plans B, P1, T2, (g5), P2, T4 = 14 s. g5 collapses while the
+    # moto is still on g1: the group must re-plan on reaching P1 (t = 5) and take
+    # P1, B, H1, T4 (31 s), not continue to T2 first.
+    sim = sim_of(data)
+    sid = buy(sim, INF)[0]
+    assert sim.order_ground_move([sid], "T4", MOTO).ok
+    sim.start()
+    sim.run_until(1.0)
+    sim.elevated.edge("g5").bridge.state = BridgeState.DESTROYED
+    sim.run_until(6.0)
+    assert any("recalcula desde P1" in e.message for e in sim.entries)
+    sim.run_until(35.9)
+    assert sim.soldiers[sid].vertex != "T4"
+    sim.run_until(36.1)
+    assert sim.soldiers[sid].vertex == "T4"
+
+
+def test_step_stops_when_the_convoy_reaches_the_exit(data):
+    # With a coarse tick the arrival falls inside a step; the step must end at
+    # the arrival instant so no later attack can turn the defeat into a victory.
+    d = copy.deepcopy(data)
+    d["parameters"]["tick"] = 7.0
+    reference = Simulation(parse_scenario(copy.deepcopy(data)))
+    reference.run_to_end()
+    sim = Simulation(parse_scenario(d))
+    assert sim.run_to_end() is Outcome.DEFEAT
+    assert sim.time == pytest.approx(reference.time)
+    assert sim.time % 7.0 != pytest.approx(0.0)
