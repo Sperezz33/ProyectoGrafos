@@ -1,0 +1,41 @@
+{
+  "name": "Tutorial: un corredor y dos torres",
+  "parameters": {"budget": 700, "max_towers": 2, "d0": 15.0, "alpha": 0.5, "beta": 0.1, "time_limit": 300, "tick": 0.1},
+  "elevated_graph": {
+    "vertices": [
+      {"id": "B", "x": 40, "y": 55, "type": "base"},
+      {"id": "T1", "x": 30, "y": 40, "type": "tower_candidate", "height": 1, "watch_radius": 14},
+      {"id": "T2", "x": 60, "y": 40, "type": "tower_candidate", "height": 2, "watch_radius": 14},
+      {"id": "T3", "x": 40, "y": 18, "type": "tower_candidate", "height": 1, "watch_radius": 12}
+    ],
+    "edges": [
+      {"id": "r1", "from": "B", "to": "T1", "foot_time": 8, "moto_time": 3},
+      {"id": "r2", "from": "B", "to": "T2", "foot_time": 8, "moto_time": 3},
+      {"id": "r3", "from": "T1", "to": "T3", "foot_time": 14, "moto_time": null}
+    ]
+  },
+  "maze_graph": {
+    "entrance": "M0",
+    "exit": "M4",
+    "vertices": [
+      {"id": "M0", "x": 0, "y": 30},
+      {"id": "M1", "x": 20, "y": 30},
+      {"id": "M2", "x": 40, "y": 30},
+      {"id": "M3", "x": 60, "y": 30},
+      {"id": "M4", "x": 80, "y": 30},
+      {"id": "D", "x": 40, "y": 10}
+    ],
+    "edges": [
+      {"id": "c1", "from": "M0", "to": "M1", "length": 20.0, "speed": 1.5},
+      {"id": "c2", "from": "M1", "to": "M2", "length": 20.0, "speed": 1.5},
+      {"id": "c3", "from": "M2", "to": "M3", "length": 20.0, "speed": 1.5},
+      {"id": "c4", "from": "M3", "to": "M4", "length": 20.0, "speed": 1.5},
+      {"id": "c5", "from": "M1", "to": "D", "length": 31.1, "speed": 1.2},
+      {"id": "c6", "from": "D", "to": "M3", "length": 31.1, "speed": 1.2}
+    ]
+  },
+  "convoy": {"truck": 1, "robot": 4},
+  "helicopters": [
+
+  ]
+}

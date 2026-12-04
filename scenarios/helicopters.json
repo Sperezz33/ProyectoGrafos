@@ -1,0 +1,50 @@
+{
+  "name": "Puente aéreo",
+  "parameters": {"budget": 1800, "max_towers": 4, "d0": 30.0, "alpha": 0.6, "beta": 0.12, "time_limit": 300, "tick": 0.1},
+  "elevated_graph": {
+    "vertices": [
+      {"id": "B", "x": 50, "y": 5, "type": "base"},
+      {"id": "HP", "x": 100, "y": 85, "type": "helipad"},
+      {"id": "W", "x": 10, "y": 85, "type": "transit"},
+      {"id": "T1", "x": 18, "y": 50, "type": "tower_candidate", "height": 2, "watch_radius": 14},
+      {"id": "T2", "x": 50, "y": 40, "type": "tower_candidate", "height": 3, "watch_radius": 10},
+      {"id": "T3", "x": 82, "y": 50, "type": "tower_candidate", "height": 2, "watch_radius": 14},
+      {"id": "T4", "x": 62, "y": 18, "type": "tower_candidate", "height": 1, "watch_radius": 16}
+    ],
+    "edges": [
+      {"id": "r1", "from": "B", "to": "W", "foot_time": 45, "moto_time": null},
+      {"id": "r2", "from": "W", "to": "T1", "foot_time": 20, "moto_time": null},
+      {"id": "r3", "from": "T1", "to": "T2", "foot_time": 18, "moto_time": null},
+      {"id": "r4", "from": "T2", "to": "T3", "foot_time": 18, "moto_time": null},
+      {"id": "r5", "from": "B", "to": "T4", "foot_time": 12, "moto_time": 5},
+      {"id": "r6", "from": "T3", "to": "HP", "foot_time": 25, "moto_time": null}
+    ]
+  },
+  "maze_graph": {
+    "entrance": "M0",
+    "exit": "M5",
+    "vertices": [
+      {"id": "M0", "x": 0, "y": 40},
+      {"id": "M1", "x": 25, "y": 40},
+      {"id": "M2", "x": 50, "y": 25},
+      {"id": "M3", "x": 50, "y": 55},
+      {"id": "M4", "x": 75, "y": 40},
+      {"id": "M5", "x": 100, "y": 40}
+    ],
+    "edges": [
+      {"id": "c1", "from": "M0", "to": "M1", "length": 25.0, "speed": 1.6},
+      {"id": "c2", "from": "M1", "to": "M2", "length": 29.2, "speed": 1.4},
+      {"id": "c3", "from": "M1", "to": "M3", "length": 29.2, "speed": 1.4},
+      {"id": "c4", "from": "M2", "to": "M4", "length": 29.2, "speed": 1.4},
+      {"id": "c5", "from": "M3", "to": "M4", "length": 29.2, "speed": 1.4},
+      {"id": "c6", "from": "M2", "to": "M3", "length": 30.0, "speed": 1.2},
+      {"id": "c7", "from": "M4", "to": "M5", "length": 25.0, "speed": 1.6}
+    ]
+  },
+  "convoy": {"tank": 4, "truck": 4, "robot": 6},
+  "helicopters": [
+    {"id": "HELI-1", "home": "B", "speed": 14, "cost": 200, "max_uses": 3},
+    {"id": "HELI-2", "home": "B", "speed": 10, "cost": 120, "max_uses": 2},
+    {"id": "HELI-3", "home": "HP", "speed": 18, "cost": 300, "max_uses": 2}
+  ]
+}
