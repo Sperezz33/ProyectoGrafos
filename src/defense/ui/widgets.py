@@ -1,4 +1,9 @@
-"""Small hand-made Pygame widgets: theme, cached fonts, text wrapping, buttons."""
+"""Small hand-made Pygame widgets: theme, cached fonts, text wrapping, buttons.
+
+Visual direction: a cyanotype engineering plan. Prussian-blue paper, the human
+network drawn in chalk, the machine maze as recessed tunnels underneath, signal
+amber for what the resistance owns and oxide red for the machines.
+"""
 
 from __future__ import annotations
 
@@ -9,48 +14,83 @@ import pygame
 
 
 class Theme:
-    BG = (17, 20, 26)
-    PANEL = (26, 30, 38)
-    PANEL_ALT = (32, 37, 47)
-    BORDER = (52, 59, 73)
-    TEXT = (225, 229, 236)
-    MUTED = (140, 149, 165)
-    ACCENT = (86, 156, 255)
-    OK = (92, 200, 130)
-    WARN = (240, 180, 70)
-    BAD = (235, 90, 90)
+    # ground
+    PLAN = (18, 63, 102)  # Prussian blue paper of the map
+    PANEL = (12, 44, 74)  # deeper blue for chrome
+    PANEL_ALT = (17, 55, 90)
+    RULE = (43, 95, 136)  # panel separators and survey grid
+    GRID_TEXT = (88, 136, 172)
+
+    # ink
+    CHALK = (238, 243, 240)
+    CHALK_DIM = (159, 184, 201)
+    SIGNAL = (245, 197, 66)  # resistance: towers, budget, bridges
+    OXIDE = (232, 87, 58)  # machines, convoy, danger
+    MINT = (127, 224, 194)  # MST and confirmations
+
+    # aliases used across the UI
+    BG = PANEL
+    BORDER = RULE
+    TEXT = CHALK
+    MUTED = CHALK_DIM
+    ACCENT = CHALK
+    OK = MINT
+    WARN = SIGNAL
+    BAD = OXIDE
 
     # map
-    MAZE_EDGE = (62, 84, 112)
-    MAZE_COVERED = (70, 130, 170)
-    MAZE_VERTEX = (110, 140, 175)
-    ROAD = (150, 120, 85)
-    ROAD_MOTO = (110, 95, 75)
-    MST = (110, 220, 120)
-    BRIDGE_OK = (235, 205, 90)
-    BRIDGE_DOWN = (235, 80, 80)
+    TUNNEL = (9, 37, 63)
+    TUNNEL_CORE = (30, 84, 125)
+    TUNNEL_WATCHED = (24, 70, 100)
+    ROAD = CHALK
+    ROAD_MOTO = CHALK_DIM
+    MST = MINT
+    BRIDGE_OK = SIGNAL
+    BRIDGE_DOWN = OXIDE
     BRIDGE_REBUILD = (240, 150, 60)
-    CANDIDATE = (180, 160, 120)
-    TOWER = (250, 210, 110)
-    BASE = (120, 200, 255)
-    HELIPAD = (200, 150, 255)
-    CONVOY = (240, 70, 70)
-    ROUTE = (255, 120, 90)
-    QUERY = (80, 230, 230)
-    SOLDIER = {"infantry": (120, 220, 120), "sniper": (120, 190, 255), "artillery": (255, 170, 80)}
+    CANDIDATE = CHALK_DIM
+    TOWER = SIGNAL
+    BASE = CHALK
+    HELIPAD = CHALK
+    CONVOY = OXIDE
+    ROUTE = OXIDE
+    QUERY = (120, 214, 255)
+    SOLDIER = {"infantry": (166, 227, 122), "sniper": (201, 184, 255), "artillery": (255, 159, 67)}
 
 
-_FONTS: dict[tuple[int, bool], pygame.font.Font] = {}
+FONT_FAMILY = "bahnschrift,segoeui,arial,dejavusans"
+
+# Bahnschrift has no glyph for these characters; draw a close equivalent instead.
+_GLYPH_FALLBACK = str.maketrans({"→": "›", "₀": "0"})
 
 
-def font(size: int = 14, bold: bool = False) -> pygame.font.Font:
+class SafeFont:
+    """pygame Font wrapper that swaps glyphs missing from the UI typeface."""
+
+    def __init__(self, inner: pygame.font.Font) -> None:
+        self._inner = inner
+
+    def render(self, text: str, antialias: bool, color) -> pygame.Surface:
+        return self._inner.render(text.translate(_GLYPH_FALLBACK), antialias, color)
+
+    def size(self, text: str) -> tuple[int, int]:
+        return self._inner.size(text.translate(_GLYPH_FALLBACK))
+
+    def get_linesize(self) -> int:
+        return self._inner.get_linesize()
+
+
+_FONTS: dict[tuple[int, bool], SafeFont] = {}
+
+
+def font(size: int = 14, bold: bool = False) -> SafeFont:
     key = (size, bold)
     if key not in _FONTS:
-        _FONTS[key] = pygame.font.SysFont("segoeui,arial,dejavusans", size, bold=bold)
+        _FONTS[key] = SafeFont(pygame.font.SysFont(FONT_FAMILY, size, bold=bold))
     return _FONTS[key]
 
 
-def wrap(text: str, fnt: pygame.font.Font, width: int) -> list[str]:
+def wrap(text: str, fnt: SafeFont, width: int) -> list[str]:
     lines: list[str] = []
     for paragraph in text.split("\n"):
         words = paragraph.split(" ")
@@ -74,7 +114,7 @@ def draw_text(
     color=Theme.TEXT,
     bold: bool = False,
     width: int | None = None,
-    line_gap: int = 2,
+    line_gap: int = 3,
 ) -> int:
     """Draw (optionally wrapped) text; returns the height used."""
     fnt = font(size, bold)
@@ -88,6 +128,8 @@ def draw_text(
 
 @dataclass
 class Button:
+    """Flat drafting-style control. ``variant``: "solid" (default) or "tab"."""
+
     rect: pygame.Rect
     label: str
     on_click: Callable[[], None]
@@ -95,19 +137,32 @@ class Button:
     active: Callable[[], bool] = lambda: False
     tooltip: str = ""
     size: int = 14
+    variant: str = "solid"
 
     def draw(self, surface: pygame.Surface, mouse: tuple[int, int]) -> None:
         enabled = self.enabled()
         hovered = enabled and self.rect.collidepoint(mouse)
-        if self.active():
-            bg, fg = Theme.ACCENT, (10, 14, 20)
-        elif hovered:
-            bg, fg = (58, 66, 82), Theme.TEXT
-        else:
-            bg, fg = Theme.PANEL_ALT, Theme.TEXT if enabled else Theme.MUTED
-        pygame.draw.rect(surface, bg, self.rect, border_radius=5)
-        pygame.draw.rect(surface, Theme.BORDER, self.rect, 1, border_radius=5)
+        active = self.active()
         fnt = font(self.size)
+
+        if self.variant == "tab":
+            color = Theme.CHALK if active else (Theme.CHALK_DIM if enabled else Theme.RULE)
+            label = fnt.render(self.label, True, color)
+            surface.blit(label, label.get_rect(midleft=(self.rect.x + 2, self.rect.centery)))
+            if active:
+                pygame.draw.line(surface, Theme.SIGNAL, self.rect.bottomleft, (self.rect.x + label.get_width() + 4, self.rect.bottom), 3)
+            elif hovered:
+                pygame.draw.line(surface, Theme.RULE, self.rect.bottomleft, (self.rect.x + label.get_width() + 4, self.rect.bottom), 1)
+            return
+
+        if active:
+            bg, fg, edge = Theme.CHALK, Theme.PANEL, Theme.CHALK
+        elif hovered:
+            bg, fg, edge = Theme.PANEL_ALT, Theme.CHALK, Theme.CHALK_DIM
+        else:
+            bg, fg, edge = Theme.PANEL, Theme.CHALK if enabled else Theme.RULE, Theme.RULE
+        pygame.draw.rect(surface, bg, self.rect, border_radius=2)
+        pygame.draw.rect(surface, edge, self.rect, 1, border_radius=2)
         label = fnt.render(self.label, True, fg)
         surface.blit(label, label.get_rect(center=self.rect.center))
 

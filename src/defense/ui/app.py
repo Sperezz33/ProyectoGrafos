@@ -53,8 +53,8 @@ KIND_NAMES = {
 CATEGORY_COLORS = {
     "planificación": Theme.MST,
     "convoy": Theme.ROUTE,
-    "combate": Theme.BAD,
-    "transporte": Theme.ACCENT,
+    "combate": (255, 140, 110),
+    "transporte": Theme.QUERY,
     "puente": Theme.BRIDGE_OK,
     "presupuesto": Theme.WARN,
     "fin": Theme.OK,
@@ -101,7 +101,8 @@ class App:
         self.map_rect = pygame.Rect(0, TOP, WIDTH - SIDEBAR_W, HEIGHT - TOP - LOG_H)
         self.log_rect = pygame.Rect(0, HEIGHT - LOG_H, WIDTH - SIDEBAR_W, LOG_H)
         self.side_rect = pygame.Rect(WIDTH - SIDEBAR_W, TOP, SIDEBAR_W, HEIGHT - TOP)
-        self.camera = Camera(self.map_rect)
+        # the map header strip (58 px) sits above the drawable plan
+        self.camera = Camera(pygame.Rect(self.map_rect.x, self.map_rect.y + 58, self.map_rect.width, self.map_rect.height - 58))
         self.renderer = MapRenderer(self.camera)
         self.view = ViewOptions()
         self.hl = Highlights()
@@ -315,13 +316,13 @@ class App:
     def _vertex_info(self, vid: str) -> list[str]:
         sim = self.sim
         p = sim.elevated.vertex(vid)
-        lines = [f"Tipo: {KIND_NAMES[p.kind]} · ({p.x:g}, {p.y:g})"]
+        lines = [f"Tipo: {KIND_NAMES[p.kind]}, ({p.x:g}, {p.y:g})"]
         if sim.tree.contains(vid):
             lines.append(f"D_T(B,{vid}) = {sim.tree.distance[vid]:.1f} s por {' → '.join(sim.tree.path_from_root(vid))}")
         else:
             lines.append("Fuera de la componente de la base: no seleccionable.")
         if p.is_candidate:
-            lines.append(f"Altura z = {p.height:g} · radio de vigilancia R_V = {p.watch_radius:g}")
+            lines.append(f"Altura z = {p.height:g}, radio de vigilancia R_V = {p.watch_radius:g}")
             watched = sorted(sim.plan.watched_by.get(vid, ()))
             lines.append(f"Vigila: {', '.join(watched) or 'ningún corredor'}")
             step = next((s for s in sim.plan.steps if s.candidate == vid), None)
@@ -348,7 +349,7 @@ class App:
         e = sim.elevated.edge(eid)
         foot = f"{e.foot_time:g} s" if e.foot_time is not None else "no permitido"
         moto = f"{e.moto_time:g} s" if e.moto_time is not None else "no permitido"
-        lines = [f"{e.u} — {e.v} · a pie: {foot} · moto: {moto}"]
+        lines = [f"{e.u} — {e.v}, a pie: {foot}, moto: {moto}"]
         lines.append("Pertenece al MST." if eid in sim.tree.edge_ids() else "No pertenece al MST (se conserva en el grafo).")
         if e.is_bridge:
             b = e.bridge
@@ -362,9 +363,9 @@ class App:
         d = sim.last_danger[cid]
         watchers = [t for t, cs in sim.plan.watched_by.items() if cid in cs and t in sim.towers]
         return [
-            f"{c.u} — {c.v} · longitud {c.length:g} · velocidad {c.speed:g} · t(e) = {c.travel_time:.2f} s",
+            f"{c.u} — {c.v}, longitud {c.length:g}, velocidad {c.speed:g}, t(e) = {c.travel_time:.2f} s",
             f"D(inicio, medio, fin) = {d.rates[0]:.1f}, {d.rates[1]:.1f}, {d.rates[2]:.1f} daño/s",
-            f"P(e) = {d.potential:.1f} · w(e) = t + α·P = {d.weight:.2f}",
+            f"P(e) = {d.potential:.1f}, w(e) = t + α·P = {d.weight:.2f}",
             f"Vigilado por: {', '.join(watchers) or 'ninguna torre'}",
         ]
 
@@ -454,10 +455,20 @@ class App:
                 x += w + 4
 
             # sidebar tabs
-            tx = self.side_rect.x + 10
+            tx = self.side_rect.x + 14
             for tab in Tab:
-                b.append(Button(pygame.Rect(tx, TOP + 8, 126, 30), tab.value, lambda t=tab: setattr(self, "tab", t), active=lambda t=tab: self.tab is t))
-                tx += 130
+                tw = font(15).size(tab.value)[0] + 8
+                b.append(
+                    Button(
+                        pygame.Rect(tx, TOP + 10, tw, 26),
+                        tab.value,
+                        lambda t=tab: setattr(self, "tab", t),
+                        active=lambda t=tab: self.tab is t,
+                        size=15,
+                        variant="tab",
+                    )
+                )
+                tx += tw + 22
             if self.tab is Tab.OPS:
                 b.extend(self._ops_buttons())
         self.buttons = b
@@ -517,15 +528,19 @@ class App:
 
         sim = self.sim
         if sim is None:
-            draw_text(screen, "La derrota del dictador General P. Tardo", (self.map_rect.x + 40, self.map_rect.y + 60), 28, bold=True)
+            screen.fill(Theme.PLAN, self.map_rect.union(self.log_rect))
+            x0, y0 = self.map_rect.x + 56, self.map_rect.y + 90
+            draw_text(screen, "La derrota del dictador", (x0, y0), 46, Theme.CHALK, bold=True)
+            draw_text(screen, "General P. Tardo", (x0, y0 + 58), 46, Theme.SIGNAL, bold=True)
+            pygame.draw.line(screen, Theme.RULE, (x0, y0 + 134), (x0 + 520, y0 + 134), 1)
             draw_text(
                 screen,
-                "Pulsa «Cargar escenario» y selecciona un archivo JSON. El sistema lo valida, calcula el árbol "
-                "de expansión mínima y propone la distribución de torres.",
-                (self.map_rect.x + 40, self.map_rect.y + 110),
-                16,
-                Theme.MUTED,
-                width=self.map_rect.width - 80,
+                "Carga un escenario para empezar a planear la defensa. El sistema valida el archivo, "
+                "calcula el árbol de expansión mínima y propone dónde levantar las torres.",
+                (x0, y0 + 152),
+                17,
+                Theme.CHALK_DIM,
+                width=560,
             )
         else:
             self.renderer.draw(screen, sim, self.view, self.hl)
@@ -543,13 +558,28 @@ class App:
 
     def _draw_status(self, screen) -> None:
         sim = self.sim
-        phase = {Phase.PLANNING: "planificación", Phase.RUNNING: "en curso" + (" (pausa)" if self.paused else ""), Phase.FINISHED: "terminado"}[sim.phase]
-        head = f"{self.scenario_name} · t = {sim.time:6.1f} / {sim.params.time_limit:g} s · {phase}"
-        draw_text(screen, head, (self.map_rect.x + 12, self.map_rect.y + 8), 14, Theme.TEXT, bold=True)
+        phase = {
+            Phase.PLANNING: "Planificación",
+            Phase.RUNNING: "En pausa" if self.paused else "En curso",
+            Phase.FINISHED: "Terminado",
+        }[sim.phase]
+        strip = pygame.Rect(self.map_rect.x, self.map_rect.y, self.map_rect.width, 58)
+        pygame.draw.rect(screen, Theme.PLAN, strip)
+        pygame.draw.line(screen, Theme.RULE, strip.bottomleft, strip.bottomright)
+        draw_text(screen, self.scenario_name, (strip.x + 14, strip.y + 7), 19, Theme.CHALK, bold=True)
         text, color = self.message
-        draw_text(screen, text, (self.map_rect.x + 12, self.map_rect.y + 30), 13, color, width=self.map_rect.width - 24)
-        mode = self.mode.value + (f" ({self.flight_heli})" if self.mode is Mode.FLIGHT else "")
-        draw_text(screen, f"Modo: {mode}", (self.map_rect.right - 220, self.map_rect.bottom - 24), 13, Theme.ACCENT)
+        draw_text(screen, text, (strip.x + 14, strip.y + 34), 13, color)
+        clock = font(26, True).render(f"{sim.time:.1f} s", True, Theme.SIGNAL)
+        limit = font(13).render(f"de {sim.params.time_limit:g} s, {phase.lower()}", True, Theme.CHALK_DIM)
+        right = strip.right - 16
+        screen.blit(limit, limit.get_rect(bottomright=(right, strip.y + 36)))
+        screen.blit(clock, clock.get_rect(bottomright=(right - limit.get_width() - 8, strip.y + 40)))
+        mode = self.mode.value + (f" con {self.flight_heli}" if self.mode is Mode.FLIGHT else "")
+        tag = font(13, True).render(f"Modo: {mode}", True, Theme.CHALK)
+        box = tag.get_rect(bottomright=(self.map_rect.right - 14, self.map_rect.bottom - 24))
+        pygame.draw.rect(screen, Theme.PANEL, box.inflate(14, 8))
+        pygame.draw.line(screen, Theme.SIGNAL, (box.x - 7, box.y - 4), (box.x - 7, box.bottom + 3), 3)
+        screen.blit(tag, box)
 
     def _draw_info(self, screen) -> None:
         self._refresh_info()
@@ -560,38 +590,44 @@ class App:
 
         lines = [l for line in self.info_lines for l in wrap(line, fnt, width - 20)]
         height = 34 + len(lines) * (fnt.get_linesize() + 2)
-        rect = pygame.Rect(self.map_rect.right - width - 12, self.map_rect.y + 56, width, height)
+        rect = pygame.Rect(self.map_rect.right - width - 14, self.map_rect.y + 70, width, height)
         surf = pygame.Surface(rect.size, pygame.SRCALPHA)
-        surf.fill((20, 24, 31, 235))
+        surf.fill((*Theme.PANEL, 242))
         screen.blit(surf, rect)
-        pygame.draw.rect(screen, Theme.BORDER, rect, 1, border_radius=4)
-        draw_text(screen, self.info_title, (rect.x + 10, rect.y + 8), 14, Theme.ACCENT, bold=True)
+        pygame.draw.line(screen, Theme.SIGNAL, rect.topleft, (rect.x, rect.bottom - 1), 3)
+        draw_text(screen, self.info_title, (rect.x + 14, rect.y + 8), 15, Theme.CHALK, bold=True)
         y = rect.y + 32
         for line in lines:
-            draw_text(screen, line, (rect.x + 10, y), 13)
+            draw_text(screen, line, (rect.x + 14, y), 13, Theme.CHALK_DIM)
             y += fnt.get_linesize() + 2
 
     def _draw_log(self, screen) -> None:
         sim = self.sim
         pygame.draw.rect(screen, Theme.PANEL, self.log_rect)
-        pygame.draw.line(screen, Theme.BORDER, self.log_rect.topleft, self.log_rect.topright)
-        draw_text(screen, "Bitácora (qué ocurrió y por qué) — rueda del ratón para desplazar", (self.log_rect.x + 10, self.log_rect.y + 6), 12, Theme.MUTED)
+        pygame.draw.line(screen, Theme.RULE, self.log_rect.topleft, self.log_rect.topright)
+        draw_text(screen, "Bitácora", (self.log_rect.x + 14, self.log_rect.y + 7), 15, Theme.CHALK, bold=True)
+        draw_text(screen, "qué ocurrió y por qué; usa la rueda para ver entradas anteriores", (self.log_rect.x + 92, self.log_rect.y + 10), 12, Theme.CHALK_DIM)
         fnt = font(13)
         line_h = fnt.get_linesize() + 1
+        time_x, cat_x, msg_x = self.log_rect.x + 62, self.log_rect.x + 74, self.log_rect.x + 176
+        msg_w = self.log_rect.right - msg_x - 14
 
-        rows: list[tuple[str, tuple[int, int, int]]] = []
+        # (time, category, color, text) per visual row; continuation rows have no time/category
+        rows: list[tuple[str, str, tuple[int, int, int], str]] = []
         for entry in sim.entries:
-            color = CATEGORY_COLORS.get(entry.category, Theme.TEXT)
-            text = f"{entry.time:6.1f} s  [{entry.category}] {entry.message}"
-            for i, line in enumerate(wrap(text, fnt, self.log_rect.width - 24)):
-                rows.append((line if i == 0 else "             " + line, color))
-        capacity = (self.log_rect.height - 30) // line_h
+            color = CATEGORY_COLORS.get(entry.category, Theme.CHALK)
+            for i, line in enumerate(wrap(entry.message, fnt, msg_w)):
+                rows.append((f"{entry.time:.1f}" if i == 0 else "", entry.category if i == 0 else "", color, line))
+        capacity = (self.log_rect.height - 34) // line_h
         self.log_scroll = min(self.log_scroll, max(0, len(rows) - capacity))
         end = len(rows) - self.log_scroll
-        visible = rows[max(0, end - capacity) : end]
-        y = self.log_rect.y + 26
-        for line, color in visible:
-            screen.blit(fnt.render(line, True, color), (self.log_rect.x + 10, y))
+        y = self.log_rect.y + 32
+        for stamp, category, color, line in rows[max(0, end - capacity) : end]:
+            if stamp:
+                t = fnt.render(stamp, True, Theme.CHALK_DIM)
+                screen.blit(t, t.get_rect(topright=(time_x, y)))
+                screen.blit(fnt.render(category.capitalize(), True, color), (cat_x, y))
+            screen.blit(fnt.render(line, True, Theme.CHALK), (msg_x, y))
             y += line_h
 
     def _draw_sidebar(self, screen) -> None:
@@ -608,7 +644,9 @@ class App:
     def _sidebar_ops(self, screen, x, y, w) -> None:
         sim = self.sim
         b = sim.budget
-        draw_text(screen, f"Presupuesto: {b.available} disponible · {b.reserved} reservado", (x, y), 14, Theme.WARN, bold=True)
+        amount = font(22, True).render(f"{b.available}", True, Theme.SIGNAL)
+        screen.blit(amount, (x, y - 4))
+        draw_text(screen, f"disponible, {b.reserved} reservado para vuelos", (x + amount.get_width() + 8, y + 4), 13, Theme.CHALK_DIM)
         draw_text(screen, "Comprar soldado (aparece en la base)", (x, OPS_BUY_Y - 20), 12, Theme.MUTED)
         draw_text(screen, "Órdenes (selecciona soldados abajo y haz clic en el mapa)", (x, OPS_ORDERS_Y - 20), 12, Theme.MUTED)
         y = OPS_ORDERS_Y + 2 * 34 + 34 * ((len(sim.transport.helicopters) + 2) // 3) + 8
@@ -623,13 +661,14 @@ class App:
             s = sim.soldiers[sid]
             rect = pygame.Rect(x, y, w, row_h - 2)
             selected = sid in self.hl.selected_soldiers
-            pygame.draw.rect(screen, Theme.ACCENT if selected else Theme.PANEL_ALT, rect, border_radius=4)
+            pygame.draw.rect(screen, Theme.CHALK if selected else Theme.PANEL_ALT, rect, border_radius=2)
+            pygame.draw.circle(screen, Theme.PANEL, (x + 12, y + 11), 6)
             pygame.draw.circle(screen, Theme.SOLDIER[s.kind.value], (x + 12, y + 11), 5)
-            fg = (10, 14, 20) if selected else Theme.TEXT
+            fg = Theme.PANEL if selected else Theme.CHALK
             where = s.vertex if s.state is not SoldierState.AIRBORNE else "helicóptero"
-            text = f"{sid}  {SOLDIER_NAMES[s.kind]:<13} {STATE_NAMES[s.state]} · {where}"
+            text = f"{sid}  {SOLDIER_NAMES[s.kind]:<13} {STATE_NAMES[s.state]}, {where}"
             if s.task:
-                text += f" · {s.task}"
+                text += f", {s.task}"
             draw_text(screen, text, (x + 24, y + 3), 13, fg)
             self.soldier_rows.append((rect, sid))
             y += row_h
@@ -641,17 +680,17 @@ class App:
         t, plan, p = sim.tree, sim.plan, sim.params
         lines: list[tuple[str, tuple[int, int, int], bool]] = [
             ("Árbol de expansión mínima T_E (Kruskal)", Theme.MST, True),
-            (f"Peso = tiempo a pie · {len(t.vertices)} vértices · {len(t.edges)} aristas · peso total {t.total_weight:g}", Theme.TEXT, False),
+            (f"Peso = tiempo a pie, {len(t.vertices)} vértices, {len(t.edges)} aristas, peso total {t.total_weight:g}", Theme.TEXT, False),
             ("Desempate: (tiempo, id menor, id mayor, id de arista).", Theme.MUTED, False),
             (f"Aceptadas en orden: {', '.join(e.id for e in t.edges)}", Theme.TEXT, False),
             (f"Descartadas por ciclo: {', '.join(e.id for e in t.rejected) or 'ninguna'}", Theme.TEXT, False),
             ("", Theme.TEXT, False),
-            (f"Selección de torres · K = {p.max_towers} · D₀ = {p.d0:g}", Theme.TOWER, True),
+            (f"Selección de torres, K = {p.max_towers}, D₀ = {p.d0:g}", Theme.TOWER, True),
             ("S(p) = C(p) / (1 + D_T(B,p) / D₀)", Theme.MUTED, False),
         ]
         for s in plan.steps:
             lines.append(
-                (f"{s.order}. {s.candidate}: S = {s.score:.2f} · C = {s.new_coverage:.1f} · D_T = {s.access_time:.1f} · 2.º {s.runner_up or '—'}", Theme.TEXT, False)
+                (f"{s.order}. {s.candidate}: S = {s.score:.2f}, C = {s.new_coverage:.1f}, D_T = {s.access_time:.1f}, 2.º {s.runner_up or '—'}", Theme.TEXT, False)
             )
         lines += [
             (f"Cobertura total: {plan.covered_length:.1f} / {plan.total_length:.1f} ({plan.coverage_ratio:.0%})", Theme.TEXT, False),
@@ -662,7 +701,7 @@ class App:
         ]
         route = sim.initial_route
         if route:
-            lines.append((f"{' → '.join(route.vertices)} · costo {route.cost:.1f} s", Theme.TEXT, False))
+            lines.append((f"{' → '.join(route.vertices)}, costo {route.cost:.1f} s", Theme.TEXT, False))
         if sim.convoy.decisions:
             last = sim.convoy.decisions[-1]
             lines += [
@@ -682,8 +721,8 @@ class App:
         rows = [
             (f"Tiempo: {sim.time:.1f} s de {sim.params.time_limit:g} s", Theme.TEXT, True),
             (f"Resultado: {ind['outcome'] or '—'}", Theme.OK if sim.outcome and sim.outcome is not Outcome.DEFEAT else Theme.TEXT, True),
-            (f"Presupuesto: disponible {b.available} · reservado {b.reserved} · gastado {b.spent} · recompensas {b.earned}", Theme.WARN, False),
-            (f"Convoy: {ind['enemies_alive']}/{ind['enemies_total']} máquinas vivas · {ind['convoy_hp']:.0f} HP", Theme.CONVOY, False),
+            (f"Presupuesto: disponible {b.available}, reservado {b.reserved}, gastado {b.spent}, recompensas {b.earned}", Theme.WARN, False),
+            (f"Convoy: {ind['enemies_alive']}/{ind['enemies_total']} máquinas vivas, {ind['convoy_hp']:.0f} HP", Theme.CONVOY, False),
         ]
         for text, color, bold in rows:
             y += draw_text(screen, text, (x, y), 13, color, bold=bold, width=w) + 2
@@ -696,7 +735,7 @@ class App:
             y += 16
         y += 8
         states = ", ".join(f"{STATE_NAMES[SoldierState(k)]}: {v}" for k, v in ind["soldier_states"].items() if v)
-        y += draw_text(screen, f"Soldados: {ind['soldiers']} ({states or '—'}) · ataques: {ind['attacks']}", (x, y), 13, width=w) + 4
+        y += draw_text(screen, f"Soldados: {ind['soldiers']} ({states or '—'}), ataques: {ind['attacks']}", (x, y), 13, width=w) + 4
         bridges = ", ".join(
             f"{e.id} {BRIDGE_STATE_NAMES[e.bridge.state]} {e.bridge.resistance}/{e.bridge.max_resistance}" for e in sim.elevated.bridges()
         )
@@ -707,49 +746,51 @@ class App:
         y += draw_text(screen, f"Helicópteros: {helis or 'ninguno'}", (x, y), 13, width=w) + 4
         y += draw_text(screen, f"Cobertura del plan: {sim.plan.coverage_ratio:.0%}", (x, y), 13, width=w) + 4
         y += 6
-        draw_text(screen, "Leyenda", (x, y), 13, Theme.MUTED, bold=True)
+        draw_text(screen, "Cómo leer el mapa", (x, y), 14, Theme.CHALK, bold=True)
         legend = [
-            (Theme.BASE, "base"), (Theme.TOWER, "torre elegida"), (Theme.CANDIDATE, "candidato"), (Theme.HELIPAD, "helipuerto"),
-            (Theme.MST, "arista del MST"), (Theme.BRIDGE_OK, "puente"), (Theme.MAZE_COVERED, "corredor vigilado"), (Theme.ROUTE, "ruta del convoy"),
+            (Theme.CHALK, "camino de la red elevada"), (Theme.MST, "arista del MST"),
+            (Theme.SIGNAL, "puente o torre elegida"), (Theme.TUNNEL_CORE, "túnel del laberinto"),
+            (Theme.OXIDE, "convoy y su ruta"), (Theme.QUERY, "ruta consultada"),
         ]
         for i, (color, name) in enumerate(legend):
-            cx, cy = x + (i % 2) * 190, y + 20 + (i // 2) * 18
-            pygame.draw.rect(screen, color, (cx, cy + 3, 12, 10))
-            draw_text(screen, name, (cx + 18, cy), 12)
+            cx, cy = x + (i % 2) * 190, y + 24 + (i // 2) * 20
+            pygame.draw.line(screen, color, (cx, cy + 8), (cx + 16, cy + 8), 3)
+            draw_text(screen, name, (cx + 24, cy), 12, Theme.CHALK_DIM)
 
     def _draw_result(self, screen) -> None:
         sim = self.sim
-        color = Theme.BAD if sim.outcome is Outcome.DEFEAT else Theme.OK
-        rect = pygame.Rect(0, 0, 460, 110)
+        color = Theme.OXIDE if sim.outcome is Outcome.DEFEAT else Theme.MINT
+        rect = pygame.Rect(0, 0, 520, 116)
         rect.center = (self.map_rect.centerx, self.map_rect.centery)
         surf = pygame.Surface(rect.size, pygame.SRCALPHA)
-        surf.fill((15, 18, 24, 235))
+        surf.fill((*Theme.PANEL, 245))
         screen.blit(surf, rect)
-        pygame.draw.rect(screen, color, rect, 2, border_radius=6)
-        title = sim.outcome.value.upper()
-        label = font(26, True).render(title, True, color)
-        screen.blit(label, label.get_rect(center=(rect.centerx, rect.y + 34)))
+        pygame.draw.line(screen, color, rect.topleft, rect.topright, 4)
+        verdict = sim.outcome.value[0].upper() + sim.outcome.value[1:]
+        label = font(38, True).render(verdict, True, color)
+        screen.blit(label, label.get_rect(midtop=(rect.centerx, rect.y + 16)))
         ind = sim.indicators()
-        detail = f"t = {sim.time:.1f} s · máquinas destruidas {ind['enemies_total'] - ind['enemies_alive']}/{ind['enemies_total']} · recompensas {sim.budget.earned}"
-        sub = font(13).render(detail, True, Theme.TEXT)
-        screen.blit(sub, sub.get_rect(center=(rect.centerx, rect.y + 74)))
+        destroyed = ind["enemies_total"] - ind["enemies_alive"]
+        detail = f"En {sim.time:.1f} s cayeron {destroyed} de {ind['enemies_total']} máquinas; recompensas: {sim.budget.earned}."
+        sub = font(15).render(detail, True, Theme.CHALK_DIM)
+        screen.blit(sub, sub.get_rect(midtop=(rect.centerx, rect.y + 72)))
 
     def _draw_errors(self, screen) -> None:
         overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 170))
+        overlay.fill((*Theme.PANEL, 200))
         screen.blit(overlay, (0, 0))
         rect = pygame.Rect(140, 90, WIDTH - 280, HEIGHT - 180)
-        pygame.draw.rect(screen, Theme.PANEL, rect, border_radius=6)
-        pygame.draw.rect(screen, Theme.BAD, rect, 2, border_radius=6)
+        pygame.draw.rect(screen, Theme.PLAN, rect)
+        pygame.draw.line(screen, Theme.OXIDE, rect.topleft, rect.topright, 4)
         y = rect.y + 16
-        y += draw_text(screen, f"El escenario no es válido ({len(self.errors)} errores)", (rect.x + 20, y), 20, Theme.BAD, bold=True)
+        y += draw_text(screen, f"No se cargó el escenario: {len(self.errors)} problema(s) por corregir en el JSON", (rect.x + 20, y), 20, Theme.BAD, bold=True)
         y += 8
         for err in self.errors:
             if y > rect.bottom - 50:
                 draw_text(screen, "…", (rect.x + 20, y), 14)
                 break
             y += draw_text(screen, f"• {err}", (rect.x + 20, y), 14, width=rect.width - 40)
-        draw_text(screen, "Haz clic o pulsa una tecla para cerrar.", (rect.x + 20, rect.bottom - 30), 13, Theme.MUTED)
+        draw_text(screen, "Corrige el archivo y vuelve a cargarlo. Haz clic o pulsa una tecla para cerrar.", (rect.x + 20, rect.bottom - 30), 13, Theme.MUTED)
 
 
 def main() -> None:
