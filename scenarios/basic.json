@@ -1,7 +1,7 @@
 {
   "name": "Escenario básico",
   "parameters": {
-    "budget": 1500,
+    "budget": 900,
     "max_towers": 3,
     "d0": 20.0,
     "alpha": 0.5,
@@ -67,7 +67,7 @@
       { "id": "c13", "from": "M7", "to": "M9", "length": 25,   "speed": 2.5 }
     ]
   },
-  "convoy": { "tank": 1, "truck": 2, "robot": 4 },
+  "convoy": { "tank": 2, "truck": 3, "robot": 5 },
   "helicopters": [
     { "id": "HELI-1", "home": "B", "speed": 10, "cost": 200, "max_uses": 3 }
   ]

@@ -27,7 +27,8 @@ def test_basic_scenario_loads():
     assert s.elevated.vertex_count == 9 and s.elevated.edge_count == 10
     assert s.maze.entrance == "M0" and s.maze.exit == "M9"
     assert s.maze.edge("c1").travel_time == pytest.approx(6.0)
-    assert s.convoy.total == 7 and s.convoy.counts[EnemyKind.TANK] == 1
+    assert s.convoy.total == 10 and s.convoy.counts[EnemyKind.TANK] == 2
+    assert s.parameters.budget == 900
     assert s.units[SoldierKind.SNIPER].cost == 300
     assert s.parameters.max_towers == 3 and s.parameters.time_limit == 300
     g5 = s.elevated.edge("g5")

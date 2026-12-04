@@ -253,12 +253,12 @@ def test_victory_by_resistance(data):
 
 
 def test_victory_by_elimination_rewards_each_kill_once(data):
-    sim = sim_of(data, slow_convoy=False)
-    art, sni = buy(sim, ART), buy(sim, SNI)
-    sim.order_ground_move(art + sni, "T1", MOTO)
+    sim = sim_of(data, slow_convoy=False, budget=2000)
+    team = buy(sim, ART, 2)
+    sim.order_ground_move(team, "T1", MOTO)
     assert sim.run_to_end() is Outcome.VICTORY_ELIMINATION
     rewards = sum(e.spec.reward for e in sim.convoy.enemies)
-    assert sim.budget.earned == rewards == 150 + 2 * 100 + 4 * 50
+    assert sim.budget.earned == rewards == 2 * 150 + 3 * 100 + 5 * 50
     kills = [h for a in sim.attacks for h in a.hits if h.killed]
     assert len(kills) == len(sim.convoy.enemies)
     assert not sim.buy_soldier(INF).ok  # finished: commands rejected
