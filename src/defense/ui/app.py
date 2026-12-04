@@ -108,6 +108,7 @@ class App:
 
         self.sim: Simulation | None = None
         self.scenario_name = ""
+        self.scenario_path: str | None = None
         self.paused = True
         self.speed = 1
         self.accumulator = 0.0
@@ -160,8 +161,16 @@ class App:
 
     def load(self) -> None:
         path = ask_scenario_path()
-        if not path:
-            return
+        if path:
+            self.open_scenario(path)
+
+    def restart(self) -> None:
+        """Reload the current file from disk: a clean simulation with the same scenario."""
+        if self.scenario_path:
+            self.open_scenario(self.scenario_path)
+            self._say(f"Escenario '{self.scenario_name}' reiniciado: vuelve a la planificación.", Theme.OK)
+
+    def open_scenario(self, path: str) -> None:
         try:
             scenario = load_scenario(path)
         except ScenarioError as exc:
@@ -170,6 +179,7 @@ class App:
             return
         self.sim = Simulation(scenario)
         self.scenario_name = scenario.name
+        self.scenario_path = path
         pts = [(p.x, p.y) for p in scenario.elevated.vertices()] + [(v.x, v.y) for v in scenario.maze.vertices()]
         self.camera.fit(pts)
         self.paused = True
@@ -372,6 +382,8 @@ class App:
                 self.toggle_run()
             elif event.key == pygame.K_RIGHT:
                 self.single_step()
+            elif event.key == pygame.K_r and self.sim:
+                self.restart()
             elif event.key == pygame.K_ESCAPE and self.sim:
                 self.hl.selected_soldiers.clear()
                 self.set_mode(Mode.INSPECT)
@@ -417,7 +429,12 @@ class App:
             b.append(Button(pygame.Rect(x, 9, 90, 32), label, self.toggle_run, enabled=lambda: sim.phase is not Phase.FINISHED))
             x += 98
             b.append(Button(pygame.Rect(x, 9, 70, 32), "Paso", self.single_step, enabled=lambda: sim.phase is not Phase.FINISHED))
-            x += 84
+            x += 78
+            b.append(Button(pygame.Rect(x, 9, 86, 32), "Reiniciar", self.restart))
+            x += 96
+            if sim.phase is Phase.FINISHED:
+                center = self.map_rect.center
+                b.append(Button(pygame.Rect(center[0] - 90, center[1] + 66, 180, 36), "Reiniciar escenario", self.restart))
             for s in SPEEDS:
                 b.append(
                     Button(pygame.Rect(x, 9, 38, 32), f"x{s}", lambda s=s: setattr(self, "speed", s), active=lambda s=s: self.speed == s)

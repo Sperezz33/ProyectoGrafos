@@ -38,6 +38,20 @@ python main.py
 (o `python -m defense` con `src` en el `PYTHONPATH`). Pulsa **Cargar escenario** y elige un JSON,
 por ejemplo `scenarios/basic.json`; la ruta no está fija en el código.
 
+### Escenarios incluidos (`scenarios/`)
+
+| Archivo | Qué ejercita |
+|---|---|
+| `tutorial.json` | Un corredor con un desvío y dos torres: para aprender los controles. |
+| `basic.json` | Escenario pequeño: las defensas fijas pierden; hay que reinvertir recompensas y usar el helicóptero. |
+| `bridges.json` | Torres alcanzables solo por puentes frágiles (resistencia 1–2) con cuadrillas de 0, 1 y 2 soldados. |
+| `helicopters.json` | Torres lejanas a pie, tres helicópteros con distinta velocidad, costo y base; reparto de excedentes. |
+| `reroute.json` | Laberinto con muchos caminos y α alto: el convoy esquiva las torres defendidas. |
+| `complex.json` | Escenario grande: 4 puentes, tramos solo a pie / solo en moto, 2 helicópteros y un candidato inalcanzable a pie (advertencia). |
+| `invalid/*.json` | Archivos con errores para mostrar la validación (muchos errores a la vez, laberinto sin camino, JSON malformado). |
+
+Al terminar una partida, **Reiniciar escenario** (o la tecla `R`) vuelve a cargar el mismo archivo desde cero.
+
 ### Uso rápido
 
 1. **Planificación** (pestaña *Planificación*): MST, torres propuestas con su puntuación S(p),
@@ -50,7 +64,7 @@ por ejemplo `scenarios/basic.json`; la ruta no está fija en el código.
 4. *Inspeccionar* (clic en posición, arista o corredor) y *Consultar ruta* (clic en origen y destino)
    muestran los resultados algorítmicos. La **bitácora** explica cada operación y su causa.
 
-Atajos: `Espacio` iniciar/pausar · `→` un paso · `Esc` o clic derecho cancela la selección.
+Atajos: `Espacio` iniciar/pausar · `→` un paso · `R` reiniciar · `Esc` o clic derecho cancela la selección.
 
 ## Pruebas
 
