@@ -4,9 +4,9 @@
   "elevated_graph": {
     "vertices": [
       {"id": "B", "x": 40, "y": 55, "type": "base"},
-      {"id": "T1", "x": 30, "y": 40, "type": "tower_candidate", "height": 1, "watch_radius": 14},
-      {"id": "T2", "x": 60, "y": 40, "type": "tower_candidate", "height": 2, "watch_radius": 14},
-      {"id": "T3", "x": 40, "y": 18, "type": "tower_candidate", "height": 1, "watch_radius": 12}
+      {"id": "T1", "x": 30, "y": 35, "type": "tower_candidate", "height": 1, "watch_radius": 14},
+      {"id": "T2", "x": 60, "y": 35, "type": "tower_candidate", "height": 2, "watch_radius": 14},
+      {"id": "T3", "x": 40, "y": 18, "type": "tower_candidate", "height": 2, "watch_radius": 12}
     ],
     "edges": [
       {"id": "r1", "from": "B", "to": "T1", "foot_time": 8, "moto_time": 3},
