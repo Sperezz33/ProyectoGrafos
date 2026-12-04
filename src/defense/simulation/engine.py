@@ -28,7 +28,7 @@ from defense.algorithms.convoy_navigation import NavigationDecision, decide_next
 from defense.algorithms.danger import CorridorDanger, Threat, danger_map, weights_of
 from defense.algorithms.mst import SpanningTree, minimum_spanning_tree
 from defense.algorithms.shortest_path import Path
-from defense.algorithms.tower_selection import TowerPlan, select_towers
+from defense.algorithms.tower_selection import TowerPlan, coverage_of, select_towers
 from defense.core.models import BridgeState, EnemyKind, SoldierKind, TransportMode
 from defense.scenario.loader import Scenario
 from defense.simulation.combat import Attack, resolve_combat
@@ -90,7 +90,13 @@ class Simulation:
         self.plan: TowerPlan = select_towers(
             self.elevated, self.maze, self.tree, self.params.max_towers, self.params.d0
         )
+        # The greedy result is a *proposal*: during PLANNING the user may add or
+        # remove candidates of T_E (at most K). Once the battle starts it is fixed.
         self.towers: dict[str, Tower] = {tid: Tower(self.elevated.vertex(tid)) for tid in self.plan.towers}
+        self._lengths = {c.id: c.length for c in self.maze.edges()}
+        self.covered: set[str] = set()
+        self.covered_length = 0.0
+        self._refresh_coverage()
         self.initial_route: Path | None = initial_route(self.maze)
         self.convoy = Convoy.build(self.maze, scenario.convoy.counts, scenario.enemies)
         self.transport = TransportManager(self)
@@ -125,6 +131,73 @@ class Simulation:
         self.log("presupuesto", f"Compra de {sid} ({SOLDIER_NAMES[kind]}) por {spec.cost}; disponible {self.budget.available}.")
         return CommandResult(True, f"{sid} comprado.", sid)
 
+    # ------------------------------------------------------ tower editing
+    @property
+    def coverage_ratio(self) -> float:
+        """Coverage of the towers currently selected (proposal or user edit)."""
+        return self.covered_length / self.plan.total_length if self.plan.total_length else 0.0
+
+    @property
+    def towers_edited(self) -> bool:
+        return sorted(self.towers) != sorted(self.plan.towers)
+
+    def _refresh_coverage(self) -> None:
+        self.covered, self.covered_length = coverage_of(list(self.towers), self.plan.watched_by, self._lengths)
+
+    def toggle_tower(self, candidate: str) -> CommandResult:
+        """Add or remove a tower before the battle. Validates everything before changing state."""
+        if self.phase is not Phase.PLANNING:
+            return CommandResult.fail("Las torres no se pueden construir ni reubicar después del inicio.")
+        if not self.elevated.has_vertex(candidate) or not self.elevated.vertex(candidate).is_candidate:
+            return CommandResult.fail(f"{candidate} no es un candidato a torre.")
+        if not self.tree.contains(candidate):
+            return CommandResult.fail(f"{candidate} está fuera de la componente de la base (T_E): no se puede seleccionar.")
+
+        tower = self.towers.get(candidate)
+        if tower is not None:
+            if tower.occupants or tower.reserved:
+                return CommandResult.fail(
+                    f"La torre {candidate} tiene {len(tower.occupants)} soldado(s) y {tower.reserved} en camino: muévelos antes de quitarla."
+                )
+            before = self.covered_length
+            del self.towers[candidate]
+            self._refresh_coverage()
+            self.log(
+                "planificación",
+                f"Torre {candidate} quitada por el usuario; cobertura {before:.1f} → {self.covered_length:.1f} "
+                f"({self.coverage_ratio:.0%}).",
+            )
+            return CommandResult(True, f"Torre {candidate} quitada.", candidate)
+
+        if len(self.towers) >= self.params.max_towers:
+            return CommandResult.fail(f"Ya hay K = {self.params.max_towers} torres: quita una antes de agregar {candidate}.")
+        before = self.covered_length
+        self.towers[candidate] = Tower(self.elevated.vertex(candidate))
+        self._refresh_coverage()
+        self.log(
+            "planificación",
+            f"Torre {candidate} agregada por el usuario; cobertura {before:.1f} → {self.covered_length:.1f} "
+            f"({self.coverage_ratio:.0%}).",
+        )
+        return CommandResult(True, f"Torre {candidate} agregada.", candidate)
+
+    def restore_proposal(self) -> CommandResult:
+        """Go back to the greedy proposal, if no soldier is tied to a tower that would disappear."""
+        if self.phase is not Phase.PLANNING:
+            return CommandResult.fail("Las torres no se pueden cambiar después del inicio.")
+        if not self.towers_edited:
+            return CommandResult.fail("Las torres ya son las de la propuesta.")
+        busy = [t.id for tid, t in self.towers.items() if tid not in self.plan.towers and (t.occupants or t.reserved)]
+        if busy:
+            return CommandResult.fail(f"Hay soldados en o hacia {', '.join(busy)}: muévelos antes de restaurar la propuesta.")
+        for tid in [t for t in self.towers if t not in self.plan.towers]:
+            del self.towers[tid]
+        for tid in self.plan.towers:
+            self.towers.setdefault(tid, Tower(self.elevated.vertex(tid)))
+        self._refresh_coverage()
+        self.log("planificación", f"Se restauró la propuesta: {', '.join(self.plan.towers)} (cobertura {self.coverage_ratio:.0%}).")
+        return CommandResult(True, "Propuesta de torres restaurada.")
+
     def order_ground_move(self, soldier_ids: list[str], destination: str, mode: TransportMode) -> CommandResult:
         return self.transport.order_ground_move(soldier_ids, destination, mode)
 
@@ -139,7 +212,7 @@ class Simulation:
         if self.phase is not Phase.PLANNING:
             return
         self.phase = Phase.RUNNING
-        self.log("simulación", "Inicio del enfrentamiento: las torres quedan fijas.")
+        self.log("simulación", f"Inicio del enfrentamiento: las torres quedan fijas ({', '.join(self.towers) or 'ninguna'}).")
         self._convoy_decide()
 
     def step(self, dt: float | None = None) -> None:
@@ -287,6 +360,6 @@ class Simulation:
             "soldiers": len(self.soldiers),
             "soldier_states": states,
             "attacks": len(self.attacks),
-            "coverage": self.plan.coverage_ratio,
+            "coverage": self.coverage_ratio,
             "bridges": {e.id: e.bridge.state.value for e in self.elevated.bridges()},
         }

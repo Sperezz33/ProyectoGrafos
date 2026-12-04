@@ -158,7 +158,7 @@ class MapRenderer:
 
     def _maze(self, surface, sim: Simulation, view: ViewOptions) -> None:
         cam = self.camera
-        covered = sim.plan.covered
+        covered = sim.covered
         ratios = {cid: d.weight / d.travel_time for cid, d in sim.last_danger.items()}
         max_ratio = max(ratios.values(), default=1.0)
         segments = []

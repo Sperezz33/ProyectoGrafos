@@ -323,3 +323,44 @@ def test_step_stops_when_the_convoy_reaches_the_exit(data):
     assert sim.run_to_end() is Outcome.DEFEAT
     assert sim.time == pytest.approx(reference.time)
     assert sim.time % 7.0 != pytest.approx(0.0)
+
+
+# ------------------------------------------------------------ tower editing
+def test_user_can_edit_towers_during_planning(data):
+    sim = sim_of(data)
+    assert list(sim.towers) == ["T1", "T2", "T3"] and not sim.towers_edited
+    proposal_coverage = sim.coverage_ratio
+    assert proposal_coverage == pytest.approx(sim.plan.coverage_ratio)
+
+    full = sim.toggle_tower("T4")  # K = 3 already used
+    assert not full.ok and "K = 3" in full.message
+    assert sim.toggle_tower("T3").ok
+    assert sim.toggle_tower("T4").ok
+    assert sorted(sim.towers) == ["T1", "T2", "T4"] and sim.towers_edited
+    assert sim.coverage_ratio != pytest.approx(proposal_coverage)
+    assert any("Torre T4 agregada por el usuario" in e.message for e in sim.entries)
+
+    assert sim.restore_proposal().ok
+    assert sorted(sim.towers) == ["T1", "T2", "T3"]
+    assert sim.coverage_ratio == pytest.approx(proposal_coverage)
+
+
+def test_tower_edit_rules(data):
+    sim = sim_of(data)
+    assert not sim.toggle_tower("P1").ok  # not a candidate
+    sid = buy(sim, INF)[0]
+    assert sim.order_ground_move([sid], "T1", FOOT).ok  # T1 now holds a reservation
+    before = (list(sim.towers), sim.covered_length, len(sim.entries))
+    refused = sim.toggle_tower("T1")
+    assert not refused.ok and "en camino" in refused.message
+    assert (list(sim.towers), sim.covered_length, len(sim.entries)) == before
+    sim.start()
+    assert not sim.toggle_tower("T2").ok  # fixed once the battle starts
+    assert not sim.restore_proposal().ok
+
+
+def test_outside_tree_candidate_cannot_become_a_tower():
+    d = json.loads((SCENARIOS / "complex.json").read_text(encoding="utf-8"))
+    sim = Simulation(parse_scenario(d))
+    refused = sim.toggle_tower("C8")
+    assert not refused.ok and "T_E" in refused.message

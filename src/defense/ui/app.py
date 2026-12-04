@@ -87,6 +87,7 @@ class Mode(StrEnum):
     FLIGHT = "Vuelo"
     REBUILD = "Reconstruir"
     ROUTE = "Consultar ruta"
+    TOWERS = "Editar torres"
 
 
 MODE_ICONS = {
@@ -96,9 +97,10 @@ MODE_ICONS = {
     Mode.FLIGHT: "heli",
     Mode.REBUILD: "rebuild",
     Mode.ROUTE: "route",
+    Mode.TOWERS: "tower",
 }
-MODE_KEYS = {pygame.K_1: Mode.INSPECT, pygame.K_2: Mode.FOOT, pygame.K_3: Mode.MOTO, pygame.K_4: Mode.REBUILD, pygame.K_5: Mode.ROUTE}
-MODE_KEY_LABELS = {Mode.INSPECT: "1", Mode.FOOT: "2", Mode.MOTO: "3", Mode.REBUILD: "4", Mode.ROUTE: "5"}
+MODE_KEYS = {pygame.K_1: Mode.INSPECT, pygame.K_2: Mode.FOOT, pygame.K_3: Mode.MOTO, pygame.K_4: Mode.REBUILD, pygame.K_5: Mode.ROUTE, pygame.K_6: Mode.TOWERS}
+MODE_KEY_LABELS = {Mode.INSPECT: "1", Mode.FOOT: "2", Mode.MOTO: "3", Mode.REBUILD: "4", Mode.ROUTE: "5", Mode.TOWERS: "6"}
 
 
 class Tab(StrEnum):
@@ -242,6 +244,8 @@ class App:
             return
         if sim.phase is Phase.PLANNING:
             sim.start()
+            if self.mode is Mode.TOWERS:
+                self.set_mode(Mode.INSPECT)
             self.paused = False
             self._say("¡Comienza el enfrentamiento! Las torres ya no pueden cambiar.", Theme.OK)
             return
@@ -252,7 +256,7 @@ class App:
         if sim is None or sim.phase is Phase.FINISHED:
             return
         if sim.phase is Phase.PLANNING:
-            sim.start()
+            self.toggle_run()
         self.paused = True
         sim.step()
 
@@ -289,8 +293,15 @@ class App:
         }
         if self.mode is Mode.INSPECT:
             if sim.phase is Phase.PLANNING and not sim.soldiers:
-                return "Recluta soldados con las tarjetas de la derecha (Q, W, E) y envíalos a las torres amarillas."
+                return "Recluta con Q, W, E y envía soldados a las torres amarillas. Puedes cambiar las torres con Editar torres (6)."
             return "Haz clic en una posición, puente o corredor para ver sus datos. Clic en un soldado para seleccionarlo."
+        if self.mode is Mode.TOWERS:
+            if sim.phase is not Phase.PLANNING:
+                return "Las torres quedaron fijas al iniciar el enfrentamiento; ya no se pueden cambiar."
+            return (
+                f"Clic en un candidato para agregar o quitar su torre ({len(sim.towers)} de K = {sim.params.max_towers}). "
+                f"Cobertura actual {sim.coverage_ratio:.0%}."
+            )
         if self.mode is Mode.ROUTE:
             return f"Origen {self.route_origin}: ahora elige el destino." if self.route_origin else "Haz clic en el origen y luego en el destino."
         text = need[self.mode]
@@ -302,6 +313,14 @@ class App:
         sim, hl = self.sim, self.hl
         hl.valid_targets, hl.valid_edges = {}, set()
         if sim is None or not sim.accepts_orders:
+            return
+        if self.mode is Mode.TOWERS:
+            if sim.phase is Phase.PLANNING:
+                room = len(sim.towers) < sim.params.max_towers
+                for p in sim.elevated.candidates():
+                    if sim.tree.contains(p.id):
+                        tower = sim.towers.get(p.id)
+                        hl.valid_targets[p.id] = (not tower.occupants and not tower.reserved) if tower else room
             return
         if self.mode is Mode.REBUILD:
             hl.valid_edges = {
@@ -332,7 +351,7 @@ class App:
     def map_click(self, pos: tuple[int, int]) -> None:
         sim = self.sim
         soldier = self.renderer.soldier_at(pos)
-        if soldier and self.mode is not Mode.ROUTE:
+        if soldier and self.mode not in (Mode.ROUTE, Mode.TOWERS):
             self.toggle_soldier(soldier)
             return
         vertex = self.renderer.vertex_at(sim, pos)
@@ -348,6 +367,8 @@ class App:
             self._report(sim.start_rebuild(edge, selected))
         elif self.mode is Mode.ROUTE and vertex:
             self._route_query(vertex)
+        elif self.mode is Mode.TOWERS and vertex and sim.elevated.vertex(vertex).is_candidate:
+            self._report(sim.toggle_tower(vertex))
         else:
             self._inspect(pos, vertex, edge)
 
@@ -428,6 +449,10 @@ class App:
                     f"(C = {step.new_coverage:.1f}, D_T = {step.access_time:.1f}); segundo mejor: {step.runner_up or '—'}."
                 )
                 lines.append(f"Corredores nuevos cubiertos: {', '.join(step.newly_covered)}")
+                if vid not in sim.towers:
+                    lines.append("El usuario quitó esta torre de la propuesta.")
+            elif vid in sim.towers:
+                lines.append("Torre agregada por el usuario (el algoritmo no la propuso).")
             elif vid in sim.plan.excluded:
                 lines.append("No seleccionada: fuera del árbol T_E.")
             else:
@@ -670,8 +695,21 @@ class App:
                 painter=self._text_card("Libres en base", "B"),
             )
         )
+        planning = lambda: sim.phase is Phase.PLANNING  # noqa: E731
+        tower_mode = self._mode_button(pygame.Rect(x0, y + 100, 118, 44), Mode.TOWERS)
+        tower_mode.enabled = planning
+        out.append(tower_mode)
+        out.append(
+            Button(
+                pygame.Rect(x0 + 126, y + 100, 244, 44),
+                "Restaurar propuesta",
+                lambda: self._report(sim.restore_proposal()),
+                enabled=lambda: sim.phase is Phase.PLANNING and sim.towers_edited,
+                painter=self._icon_card("undo", "Restaurar propuesta", "vuelve a las torres del algoritmo"),
+            )
+        )
         # --- helicopters
-        y += 108
+        y += 158
         for i, heli in enumerate(sim.transport.helicopters.values()):
             col, row = i % 3, i // 3
 
@@ -703,7 +741,7 @@ class App:
     def _mode_button(self, rect, mode: Mode) -> Button:
         def paint(surface, r, hovered, active, ok):
             bg = Theme.CHALK if active else (Theme.PANEL_ALT if hovered else Theme.PANEL)
-            ink = Theme.PANEL if active else Theme.CHALK
+            ink = Theme.PANEL if active else (Theme.CHALK if ok else Theme.RULE)
             pygame.draw.rect(surface, bg, r, border_radius=4)
             pygame.draw.rect(surface, Theme.CHALK if active else Theme.RULE, r, 1, border_radius=4)
             sprites.icon(surface, MODE_ICONS[mode], (r.x + 20, r.centery), ink, 0.85)
@@ -711,6 +749,18 @@ class App:
             surface.blit(font(11).render(f"tecla {MODE_KEY_LABELS[mode]}", True, Theme.RULE if active else Theme.CHALK_DIM), (r.x + 38, r.y + 25))
 
         return Button(rect, mode.value, lambda: self.set_mode(mode), active=lambda: self.mode is mode, painter=paint)
+
+    @staticmethod
+    def _icon_card(icon: str, title: str, note: str):
+        def paint(surface, r, hovered, active, ok):
+            pygame.draw.rect(surface, Theme.PANEL_ALT if hovered else Theme.PANEL, r, border_radius=4)
+            pygame.draw.rect(surface, Theme.RULE, r, 1, border_radius=4)
+            ink = Theme.CHALK if ok else Theme.RULE
+            sprites.icon(surface, icon, (r.x + 20, r.centery), ink, 0.85)
+            surface.blit(font(13, True).render(title, True, ink), (r.x + 38, r.y + 8))
+            surface.blit(font(11).render(note, True, Theme.CHALK_DIM if ok else Theme.RULE), (r.x + 38, r.y + 25))
+
+        return paint
 
     @staticmethod
     def _text_card(title: str, key: str):
@@ -790,6 +840,7 @@ class App:
         y += 44
         steps = [
             ("load", "Carga un escenario", "Un archivo JSON con el mapa, el presupuesto y el convoy."),
+            ("tower", "Revisa las torres", "El algoritmo las propone; antes de iniciar puedes cambiarlas con Editar torres (6)."),
             ("coin", "Recluta", "Q, W o E compran infantería, francotirador o artillero en la base."),
             ("foot", "Ocupa las torres", "Selecciona soldados y elige un destino brillante: a pie, en moto o en helicóptero."),
             ("play", "Inicia el combate", "Con la barra espaciadora. Las torres disparan al convoy que pasa en su alcance."),
@@ -957,7 +1008,7 @@ class App:
         draw_text(screen, "Órdenes", (x, y + 140), 15, Theme.CHALK, bold=True)
         draw_text(screen, "elige soldados y luego el destino en el mapa", (x + 70, y + 143), 12, Theme.CHALK_DIM)
         rows_heli = (len(sim.transport.helicopters) + 2) // 3
-        y = self.side_rect.y + 70 + 146 + 108 + rows_heli * 46 + 8
+        y = self.side_rect.y + 70 + 146 + 158 + rows_heli * 46 + 8
         sel = len(self.hl.selected_soldiers)
         draw_text(screen, f"Tropas ({len(sim.soldiers)})", (x, y), 15, Theme.CHALK, bold=True)
         draw_text(screen, f"{sel} seleccionado(s)" if sel else "clic para seleccionar", (x + 96, y + 3), 12, Theme.QUERY if sel else Theme.CHALK_DIM)
@@ -1005,9 +1056,15 @@ class App:
                 (f"{s.order}. {s.candidate}: S = {s.score:.2f}, C = {s.new_coverage:.1f}, D_T = {s.access_time:.1f}, 2.º {s.runner_up or '—'}", Theme.TEXT, False)
             )
         lines += [
-            (f"Cobertura total: {plan.covered_length:.1f} / {plan.total_length:.1f} ({plan.coverage_ratio:.0%})", Theme.TEXT, False),
+            (f"Cobertura de la propuesta: {plan.covered_length:.1f} / {plan.total_length:.1f} ({plan.coverage_ratio:.0%})", Theme.TEXT, False),
             (f"Parada: {stop_reason_es(plan)}", Theme.MUTED, False),
             (f"Excluidos (fuera de T_E): {', '.join(plan.excluded) or 'ninguno'}", Theme.MUTED, False),
+            (
+                f"Torres en uso{' (editadas por el usuario)' if sim.towers_edited else ''}: {', '.join(sim.towers) or 'ninguna'}; "
+                f"cobertura {sim.covered_length:.1f} / {plan.total_length:.1f} ({sim.coverage_ratio:.0%})",
+                Theme.SIGNAL if sim.towers_edited else Theme.TEXT,
+                sim.towers_edited,
+            ),
             ("", Theme.TEXT, False),
             ("Ruta inicial del convoy (solo tiempos)", Theme.ROUTE, True),
         ]
@@ -1058,7 +1115,7 @@ class App:
             f"{h.id} {'en operación' if h.operation else 'libre'} ({h.uses_left} usos)" for h in sim.transport.helicopters.values()
         )
         y += draw_text(screen, f"Helicópteros: {helis or 'ninguno'}", (x, y), 13, width=w) + 4
-        y += draw_text(screen, f"Cobertura del plan: {sim.plan.coverage_ratio:.0%}", (x, y), 13, width=w) + 10
+        y += draw_text(screen, f"Cobertura de las torres: {sim.coverage_ratio:.0%}", (x, y), 13, width=w) + 10
         draw_text(screen, "Cómo leer el mapa", (x, y), 14, Theme.CHALK, bold=True)
         y += 26
         legend = [

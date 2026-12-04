@@ -180,6 +180,11 @@ def icon(surf, name: str, c: Point, color, s: float = 1.0) -> None:
         pygame.draw.lines(surf, color, False, pts, w)
         for p in (pts[0], pts[-1]):
             pygame.draw.circle(surf, color, p, round(3 * s))
+    elif name == "tower":
+        tower(surf, (x, y + 3 * s), s * 0.8)
+    elif name == "undo":
+        pygame.draw.arc(surf, color, pygame.Rect(*_p(c, -7, -6, s), round(14 * s), round(13 * s)), -2.4, 2.2, w)
+        pygame.draw.polygon(surf, color, [_p(c, -9, -6, s), _p(c, -2, -6, s), _p(c, -6, 0, s)])
     elif name == "play":
         pygame.draw.polygon(surf, color, [_p(c, -5, -7, s), _p(c, 7, 0, s), _p(c, -5, 7, s)])
     elif name == "pause":

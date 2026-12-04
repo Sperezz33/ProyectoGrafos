@@ -58,21 +58,25 @@ La pantalla tiene cuatro zonas: la barra superior (presupuesto, reloj, máquinas
 controles de juego), el mapa con las capas *MST*, *Cobertura*, *Peligro* y *Ruta del convoy*, el panel
 lateral con las pestañas *Operaciones*, *Planificación* e *Indicadores*, y la bitácora abajo.
 
-1. **Reclutar**: las tarjetas de *Infantería*, *Francotirador* y *Artillero* (teclas `Q`, `W`, `E`)
+1. **Ajustar torres (opcional)**: el algoritmo propone hasta K torres. Antes de iniciar, *Editar torres*
+   (`6`) permite quitar una torre o agregar otro candidato del árbol mínimo, sin pasar de K;
+   *Restaurar propuesta* vuelve a la selección del algoritmo. La cobertura se recalcula y la bitácora
+   registra cada cambio. Al iniciar el enfrentamiento las torres quedan fijas.
+2. **Reclutar**: las tarjetas de *Infantería*, *Francotirador* y *Artillero* (teclas `Q`, `W`, `E`)
    compran un soldado, que aparece en la base.
-2. **Seleccionar**: haz clic en un soldado del mapa o de la lista *Tropas*; *Libres en base* (`B`)
+3. **Seleccionar**: haz clic en un soldado del mapa o de la lista *Tropas*; *Libres en base* (`B`)
    selecciona todos los que esperan en la base.
-3. **Ordenar**: elige *A pie* (`2`), *En moto* (`3`), un helicóptero (`H`) o *Reconstruir* (`4`).
+4. **Ordenar**: elige *A pie* (`2`), *En moto* (`3`), un helicóptero (`H`) o *Reconstruir* (`4`).
    Los destinos válidos se iluminan en el mapa; haz clic en uno. La barra bajo el mapa dice qué falta.
-4. **Combatir**: el botón amarillo o `Espacio` inicia y pausa; `→` avanza un paso; x1…x8 cambia la
+5. **Combatir**: el botón amarillo o `Espacio` inicia y pausa; `→` avanza un paso; x1…x8 cambia la
    velocidad. Las torres disparan (trazadoras de colores por especialidad) y las recompensas se pueden
    reinvertir durante la partida.
-5. **Analizar**: *Inspeccionar* (`1`) muestra los datos de una posición, puente o corredor;
+6. **Analizar**: *Inspeccionar* (`1`) muestra los datos de una posición, puente o corredor;
    *Consultar ruta* (`5`) calcula el camino más corto entre dos posiciones. La pestaña
    *Planificación* explica el MST, la selección de torres y las decisiones del convoy, y la
    bitácora registra cada operación y su causa.
 
-Atajos: `Q` `W` `E` reclutar · `1`–`5` modos · `B` libres en base · `H` vuelo · `Espacio` iniciar/pausar ·
+Atajos: `Q` `W` `E` reclutar · `1`–`6` modos · `B` libres en base · `H` vuelo · `Espacio` iniciar/pausar ·
 `→` un paso · `R` reiniciar · `Esc` o clic derecho cancela la selección.
 
 ## Pruebas

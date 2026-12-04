@@ -69,6 +69,16 @@ def watched_corridors(elevated: ElevatedGraph, maze: MazeGraph) -> dict[str, set
     return result
 
 
+def coverage_of(
+    towers: list[str], watched: dict[str, set[str]], lengths: dict[str, float]
+) -> tuple[set[str], float]:
+    """Corridors watched by any of ``towers`` and their total length. O(T * M)."""
+    covered: set[str] = set()
+    for tid in towers:
+        covered |= watched.get(tid, set())
+    return covered, sum(lengths[c] for c in covered)
+
+
 def score(new_coverage: float, access_time: float, d0: float) -> float:
     """S(p) = C(p) / (1 + D_T(B,p) / D_0)."""
     return new_coverage / (1.0 + access_time / d0)
