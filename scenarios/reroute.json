@@ -1,0 +1,69 @@
+{
+  "name": "Laberinto de desvíos",
+  "parameters": {"budget": 800, "max_towers": 3, "d0": 20.0, "alpha": 3.0, "beta": 0.1, "time_limit": 300, "tick": 0.1},
+  "elevated_graph": {
+    "vertices": [
+      {"id": "B", "x": 60, "y": 95, "type": "base"},
+      {"id": "J", "x": 60, "y": 85, "type": "transit"},
+      {"id": "T1", "x": 38, "y": 40, "type": "tower_candidate", "height": 2, "watch_radius": 20},
+      {"id": "T2", "x": 62, "y": 18, "type": "tower_candidate", "height": 2, "watch_radius": 20},
+      {"id": "T3", "x": 62, "y": 62, "type": "tower_candidate", "height": 2, "watch_radius": 20},
+      {"id": "T4", "x": 88, "y": 40, "type": "tower_candidate", "height": 3, "watch_radius": 18}
+    ],
+    "edges": [
+      {"id": "r1", "from": "B", "to": "J", "foot_time": 3, "moto_time": 1},
+      {"id": "r2", "from": "J", "to": "T1", "foot_time": 14, "moto_time": 5},
+      {"id": "r3", "from": "J", "to": "T3", "foot_time": 10, "moto_time": 4},
+      {"id": "r4", "from": "T3", "to": "T4", "foot_time": 12, "moto_time": 5},
+      {"id": "r5", "from": "T1", "to": "T2", "foot_time": 12, "moto_time": 5},
+      {"id": "r6", "from": "T2", "to": "T4", "foot_time": 14, "moto_time": 5}
+    ]
+  },
+  "maze_graph": {
+    "entrance": "IN",
+    "exit": "OUT",
+    "vertices": [
+      {"id": "IN", "x": 0, "y": 40},
+      {"id": "OUT", "x": 120, "y": 40},
+      {"id": "L00", "x": 25, "y": 15},
+      {"id": "L01", "x": 25, "y": 40},
+      {"id": "L02", "x": 25, "y": 65},
+      {"id": "L10", "x": 50, "y": 5},
+      {"id": "L11", "x": 50, "y": 28},
+      {"id": "L12", "x": 50, "y": 52},
+      {"id": "L13", "x": 50, "y": 75},
+      {"id": "L20", "x": 75, "y": 15},
+      {"id": "L21", "x": 75, "y": 40},
+      {"id": "L22", "x": 75, "y": 65},
+      {"id": "L30", "x": 100, "y": 28},
+      {"id": "L31", "x": 100, "y": 52}
+    ],
+    "edges": [
+      {"id": "c1", "from": "IN", "to": "L00", "length": 35.4, "speed": 2.0},
+      {"id": "c2", "from": "IN", "to": "L01", "length": 25.0, "speed": 2.0},
+      {"id": "c3", "from": "IN", "to": "L02", "length": 35.4, "speed": 2.0},
+      {"id": "c4", "from": "L00", "to": "L10", "length": 26.9, "speed": 2.0},
+      {"id": "c5", "from": "L00", "to": "L11", "length": 28.2, "speed": 2.0},
+      {"id": "c6", "from": "L01", "to": "L11", "length": 27.7, "speed": 2.0},
+      {"id": "c7", "from": "L01", "to": "L12", "length": 27.7, "speed": 2.0},
+      {"id": "c8", "from": "L02", "to": "L12", "length": 28.2, "speed": 2.0},
+      {"id": "c9", "from": "L02", "to": "L13", "length": 26.9, "speed": 2.0},
+      {"id": "c10", "from": "L10", "to": "L20", "length": 26.9, "speed": 2.0},
+      {"id": "c11", "from": "L11", "to": "L20", "length": 28.2, "speed": 2.0},
+      {"id": "c12", "from": "L11", "to": "L21", "length": 27.7, "speed": 2.0},
+      {"id": "c13", "from": "L12", "to": "L21", "length": 27.7, "speed": 2.0},
+      {"id": "c14", "from": "L12", "to": "L22", "length": 28.2, "speed": 2.0},
+      {"id": "c15", "from": "L13", "to": "L22", "length": 26.9, "speed": 2.0},
+      {"id": "c16", "from": "L20", "to": "L30", "length": 28.2, "speed": 2.0},
+      {"id": "c17", "from": "L21", "to": "L30", "length": 27.7, "speed": 2.0},
+      {"id": "c18", "from": "L21", "to": "L31", "length": 27.7, "speed": 2.0},
+      {"id": "c19", "from": "L22", "to": "L31", "length": 28.2, "speed": 2.0},
+      {"id": "c20", "from": "L30", "to": "OUT", "length": 23.3, "speed": 2.0},
+      {"id": "c21", "from": "L31", "to": "OUT", "length": 23.3, "speed": 2.0}
+    ]
+  },
+  "convoy": {"tank": 5, "truck": 4, "robot": 4},
+  "helicopters": [
+    {"id": "HELI-1", "home": "B", "speed": 12, "cost": 200, "max_uses": 2}
+  ]
+}
