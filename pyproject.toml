@@ -1,0 +1,13 @@
+[project]
+name = "corridor-defense"
+version = "0.1.0"
+description = "Graph-based corridor defense simulation (Data Structures project, Universidad de Caldas)"
+requires-python = ">=3.12,<3.13"
+dependencies = ["pygame==2.6.1"]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

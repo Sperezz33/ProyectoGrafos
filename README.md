@@ -28,3 +28,25 @@ Para comprobar la instalación:
 ```powershell
 python -c "import pygame; print(pygame.version.ver)"
 ```
+
+## Pruebas
+
+Los algoritmos y la lógica se verifican sin abrir Pygame:
+
+```powershell
+python -m pytest
+```
+
+## Estructura
+
+```
+src/defense/
+  core/         Grafos propios (lista de adyacencia) y entidades del dominio
+  algorithms/   Algoritmos sobre grafos implementados por el equipo (sin NetworkX)
+  scenario/     Carga y validación del JSON del escenario
+scenarios/      Escenarios de ejemplo
+docs/           Documentación (esquema JSON, manuales)
+tests/          Pruebas con pytest
+```
+
+El esquema del archivo de escenario está documentado en [`docs/esquema_json.md`](docs/esquema_json.md).
