@@ -16,6 +16,7 @@ from defense.core.models import BridgeState, PositionKind, TransportMode
 from defense.simulation.engine import Simulation
 from defense.simulation.entities import SoldierState
 from defense.ui.camera import Camera
+from defense.ui import sprites
 from defense.ui.widgets import Theme, draw_text, font
 
 GRID_STEP = 20  # world units between survey lines
@@ -39,6 +40,8 @@ class Highlights:
     selected_soldiers: set[str] = field(default_factory=set)
     hovered_vertex: str | None = None
     hovered_edge: str | None = None
+    valid_targets: dict[str, bool] = field(default_factory=dict)  # vertex -> order would be accepted
+    valid_edges: set[str] = field(default_factory=set)  # bridges a rebuild order can target
 
 
 def _segment_distance(p, a, b) -> float:
@@ -77,6 +80,17 @@ def _mix(c1, c2, t):
 class MapRenderer:
     def __init__(self, camera: Camera) -> None:
         self.camera = camera
+        self.now = 0.0
+        self.soldier_spots: dict[str, tuple[int, int]] = {}
+
+    def soldier_at(self, pos: tuple[int, int], radius: int = 9) -> str | None:
+        """Soldier sprite under the cursor (positions recorded in the last frame)."""
+        best, best_d = None, radius
+        for sid, spot in self.soldier_spots.items():
+            d = math.dist(pos, spot)
+            if d <= best_d:
+                best, best_d = sid, d
+        return best
 
     # ----------------------------------------------------------- hit tests
     def vertex_at(self, sim: Simulation, pos: tuple[int, int], radius: int = 13) -> str | None:
@@ -106,7 +120,9 @@ class MapRenderer:
         return best
 
     # ---------------------------------------------------------------- draw
-    def draw(self, surface: pygame.Surface, sim: Simulation, view: ViewOptions, hl: Highlights) -> None:
+    def draw(self, surface: pygame.Surface, sim: Simulation, view: ViewOptions, hl: Highlights, now: float = 0.0) -> None:
+        self.now = now
+        self.soldier_spots: dict[str, tuple[int, int]] = {}
         surface.set_clip(self.camera.viewport)
         surface.fill(Theme.PLAN, self.camera.viewport)
         self._grid(surface)
@@ -114,6 +130,7 @@ class MapRenderer:
         if view.coverage:
             self._watch_circles(surface, sim)
         self._elevated_edges(surface, sim, view, hl)
+        self._targets(surface, sim, hl)
         self._elevated_vertices(surface, sim, view, hl)
         self._convoy(surface, sim)
         self._helicopters(surface, sim)
@@ -240,37 +257,45 @@ class MapRenderer:
         pygame.draw.rect(surface, Theme.PLAN, box.inflate(6, 2))
         surface.blit(label, box)
 
+    def _targets(self, surface, sim: Simulation, hl: Highlights) -> None:
+        """Pulsing rings where the pending order can go (green) or would be rejected (red)."""
+        pulse = 0.5 + 0.5 * math.sin(self.now * 6)
+        for vid, ok in hl.valid_targets.items():
+            p = sim.elevated.vertex(vid)
+            c = self.camera.to_screen(p.x, p.y)
+            color = Theme.MINT if ok else Theme.OXIDE
+            pygame.draw.circle(surface, color, c, int(17 + 4 * pulse), 2 if ok else 1)
+        for eid in hl.valid_edges:
+            e = sim.elevated.edge(eid)
+            a, b = sim.elevated.vertex(e.u), sim.elevated.vertex(e.v)
+            mid = self.camera.to_screen((a.x + b.x) / 2, (a.y + b.y) / 2)
+            pygame.draw.circle(surface, Theme.MINT, mid, int(12 + 5 * pulse), 2)
+
     def _elevated_vertices(self, surface, sim: Simulation, view: ViewOptions, hl: Highlights) -> None:
         cam = self.camera
         for p in sim.elevated.vertices():
             c = cam.to_screen(p.x, p.y)
             if p.id in hl.query_vertices:
-                pygame.draw.circle(surface, Theme.QUERY, c, 15, 2)
+                pygame.draw.circle(surface, Theme.QUERY, c, 18, 2)
             if p.kind is PositionKind.BASE:
-                rect = pygame.Rect(0, 0, 18, 18)
-                rect.center = c
-                pygame.draw.rect(surface, Theme.BASE, rect)
-                pygame.draw.rect(surface, Theme.PLAN, rect.inflate(-8, -8))
+                sprites.base(surface, c, 1.1)
             elif p.kind is PositionKind.HELIPAD:
-                pygame.draw.circle(surface, Theme.PLAN, c, 10)
-                pygame.draw.circle(surface, Theme.HELIPAD, c, 10, 2)
-                h = font(12, True).render("H", True, Theme.HELIPAD)
-                surface.blit(h, h.get_rect(center=c))
+                sprites.helipad(surface, c)
             elif p.is_candidate:
                 tower = sim.towers.get(p.id)
-                pts = [(c[0], c[1] - 11), (c[0] + 11, c[1]), (c[0], c[1] + 11), (c[0] - 11, c[1])]
+                sprites.tower(surface, c, 1.15 if tower else 0.95, active=tower is not None)
                 if tower:
-                    pygame.draw.polygon(surface, Theme.TOWER, pts)
-                    self._occupancy(surface, tower, (c[0] - 12, c[1] + 15))
-                else:
-                    pygame.draw.polygon(surface, Theme.PLAN, pts)
-                    pygame.draw.polygon(surface, Theme.CANDIDATE, pts, 2)
+                    self._occupancy(surface, tower, (c[0] - 13, c[1] + 16))
             else:
+                pygame.draw.circle(surface, Theme.PANEL, c, 5)
                 pygame.draw.circle(surface, Theme.ROAD, c, 4)
             if p.id == hl.hovered_vertex:
-                pygame.draw.circle(surface, Theme.QUERY, c, 16, 1)
+                pygame.draw.circle(surface, Theme.QUERY, c, 20, 1)
             if view.labels:
-                draw_text(surface, p.id, (c[0] + 13, c[1] - 20), 13, Theme.CHALK, bold=True)
+                label = font(13, True).render(p.id, True, Theme.CHALK)
+                box = label.get_rect(topleft=(c[0] + 13, c[1] - 22))
+                pygame.draw.rect(surface, Theme.PLAN, box.inflate(4, 0))
+                surface.blit(label, box)
 
     @staticmethod
     def _occupancy(surface, tower, origin) -> None:
@@ -283,52 +308,89 @@ class MapRenderer:
             elif i < len(tower.occupants) + tower.reserved:
                 pygame.draw.rect(surface, Theme.SIGNAL, rect, 1)
             else:
+                pygame.draw.rect(surface, Theme.PANEL, rect)
                 pygame.draw.rect(surface, Theme.RULE, rect, 1)
 
     def _convoy(self, surface, sim: Simulation) -> None:
+        """The formation: every living machine drawn behind the lead position."""
         alive = sim.convoy.alive()
         if not alive:
             return
+        cam = self.camera
         x, y = sim.convoy.position(sim.time)
-        cx, cy = self.camera.to_screen(x, y)
-        hexagon = [(cx + 14 * math.cos(math.pi / 3 * i), cy + 14 * math.sin(math.pi / 3 * i)) for i in range(6)]
-        pygame.draw.polygon(surface, Theme.CONVOY, hexagon)
-        pygame.draw.polygon(surface, Theme.PANEL, hexagon, 2)
-        label = font(13, True).render(str(len(alive)), True, Theme.CHALK)
-        surface.blit(label, label.get_rect(center=(cx, cy)))
-        hp = sum(e.hp for e in alive)
-        total = sum(e.spec.max_hp for e in sim.convoy.enemies)
-        bar = pygame.Rect(cx - 20, cy - 24, 40, 4)
-        pygame.draw.rect(surface, Theme.TUNNEL, bar)
-        pygame.draw.rect(surface, Theme.CONVOY, (bar.x, bar.y, int(bar.width * hp / total), bar.height))
+        cx, cy = cam.to_screen(x, y)
+        leg = sim.convoy.leg
+        if leg is not None:
+            a, b = sim.maze.vertex(leg.start), sim.maze.vertex(leg.end)
+            pa, pb = cam.to_screen(a.x, a.y), cam.to_screen(b.x, b.y)
+            heading = math.atan2(pb[1] - pa[1], pb[0] - pa[0])
+        else:
+            heading = 0.0
+        back = (-math.cos(heading), -math.sin(heading))
+        side = (-back[1], back[0])
+        for i, enemy in enumerate(alive):
+            row, col = divmod(i, 2)
+            off = (col - 0.5) * 11 if len(alive) > 1 else 0
+            ux = cx + back[0] * row * 12 + side[0] * off
+            uy = cy + back[1] * row * 12 + side[1] * off
+            draw = sprites.ENEMY_SPRITES[enemy.kind.value]
+            if enemy.kind.value == "robot":
+                draw(surface, (ux, uy), 0.9, heading, phase=self.now * 10 + i)
+            else:
+                draw(surface, (ux, uy), 0.9, heading)
+            if enemy.hp < enemy.spec.max_hp:
+                bar = pygame.Rect(int(ux) - 7, int(uy) - 12, 14, 2)
+                pygame.draw.rect(surface, Theme.PANEL, bar)
+                pygame.draw.rect(surface, Theme.SIGNAL, (bar.x, bar.y, int(bar.width * enemy.hp / enemy.spec.max_hp), 2))
+        badge = font(12, True).render(f"{len(alive)}", True, Theme.CHALK)
+        rect = badge.get_rect(center=(cx + 16, cy - 16))
+        pygame.draw.circle(surface, Theme.OXIDE, rect.center, 9)
+        pygame.draw.circle(surface, Theme.PANEL, rect.center, 9, 2)
+        surface.blit(badge, rect)
 
     def _helicopters(self, surface, sim: Simulation) -> None:
         for heli in sim.transport.helicopters.values():
-            if heli.operation is None:
+            op = heli.operation
+            if op is None:
                 continue
             c = self.camera.to_screen(*sim.transport.heli_position(heli.id))
-            pygame.draw.circle(surface, Theme.PANEL, c, 9)
-            pygame.draw.line(surface, Theme.CHALK, (c[0] - 11, c[1] - 6), (c[0] + 11, c[1] + 6), 2)
-            pygame.draw.line(surface, Theme.CHALK, (c[0] - 11, c[1] + 6), (c[0] + 11, c[1] - 6), 2)
-            pygame.draw.circle(surface, Theme.CHALK, c, 4)
-            draw_text(surface, heli.id, (c[0] + 12, c[1] + 2), 12, Theme.CHALK)
+            heading = 0.0
+            if op.target:
+                t = sim.elevated.vertex(op.target)
+                tc = self.camera.to_screen(t.x, t.y)
+                if tc != c:
+                    heading = math.atan2(tc[1] - c[1], tc[0] - c[0])
+            shadow = pygame.Surface((30, 12), pygame.SRCALPHA)
+            pygame.draw.ellipse(shadow, (0, 0, 0, 70), shadow.get_rect())
+            surface.blit(shadow, (c[0] - 15, c[1] + 12))
+            sprites.helicopter(surface, c, 1.0, rotor=self.now * 25, heading=heading)
+            draw_text(surface, heli.id, (c[0] + 14, c[1] + 8), 12, Theme.CHALK, bold=True)
 
     def _soldiers(self, surface, sim: Simulation, hl: Highlights) -> None:
         buckets: dict[tuple[int, int], int] = {}
+        moves = sim.transport.moves
         for sid in sorted(sim.soldiers):
             s = sim.soldiers[sid]
+            if s.state is SoldierState.AIRBORNE:
+                op = next((h.operation for h in sim.transport.helicopters.values() if h.operation and h.operation.id == s.task), None)
+                if op is not None and op.boarded:
+                    continue  # inside the helicopter
             base = self.camera.to_screen(*sim.soldier_position(sid))
             n = buckets.get(base, 0)
             buckets[base] = n + 1
-            c = (base[0] - 10 + 8 * (n % 4), base[1] - 26 - 8 * (n // 4)) if s.state is SoldierState.STATIONED else (
-                base[0] + int(math.cos(n * 2.1) * (7 + 2 * n)),
-                base[1] + 15 + int(math.sin(n * 2.1) * 4),
-            )
+            if s.state is SoldierState.STATIONED:
+                c = (base[0] - 9 + 9 * (n % 3), base[1] - 30)  # on the tower platform
+            else:
+                c = (base[0] - 12 + 10 * (n % 4), base[1] + 20 + 14 * (n // 4))
+            move = moves.get(s.task or "")
+            if move is not None and move.mode is TransportMode.MOTO and move.edge is not None and n % 2 == 0:
+                a = sim.elevated.vertex(move.vertex)
+                b = sim.elevated.vertex(move.next_vertex)
+                pa, pb = self.camera.to_screen(a.x, a.y), self.camera.to_screen(b.x, b.y)
+                sprites.motorcycle(surface, (c[0], c[1] + 8), 1.0, math.atan2(pb[1] - pa[1], pb[0] - pa[0]))
             if s.state is SoldierState.BLOCKED:
-                pygame.draw.circle(surface, Theme.OXIDE, c, 7, 2)
+                pygame.draw.circle(surface, Theme.OXIDE, c, 11, 2)
             elif s.state is SoldierState.REBUILDING:
-                pygame.draw.circle(surface, Theme.BRIDGE_REBUILD, c, 7, 2)
-            pygame.draw.circle(surface, Theme.PANEL, c, 5)
-            pygame.draw.circle(surface, Theme.SOLDIER[s.kind.value], c, 4)
-            if sid in hl.selected_soldiers:
-                pygame.draw.circle(surface, Theme.QUERY, c, 8, 2)
+                pygame.draw.circle(surface, Theme.BRIDGE_REBUILD, c, 11, 2)
+            sprites.soldier(surface, c, s.kind.value, 1.0, selected=sid in hl.selected_soldiers)
+            self.soldier_spots[sid] = c

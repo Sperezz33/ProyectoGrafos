@@ -50,21 +50,30 @@ por ejemplo `scenarios/basic.json`; la ruta no está fija en el código.
 | `complex.json` | Escenario grande: 4 puentes, tramos solo a pie / solo en moto, 2 helicópteros y un candidato inalcanzable a pie (advertencia). |
 | `invalid/*.json` | Archivos con errores para mostrar la validación (muchos errores a la vez, laberinto sin camino, JSON malformado). |
 
-Al terminar una partida, **Reiniciar escenario** (o la tecla `R`) vuelve a cargar el mismo archivo desde cero.
+Al terminar una partida aparece **Jugar de nuevo** (o la tecla `R`), que vuelve a cargar el mismo archivo desde cero.
 
 ### Uso rápido
 
-1. **Planificación** (pestaña *Planificación*): MST, torres propuestas con su puntuación S(p),
-   cobertura y ruta inicial del convoy. Las capas *MST*, *Cobertura*, *Peligro* y *Ruta convoy*
-   se activan en la barra superior.
-2. **Operaciones**: compra soldados (aparecen en la base), selecciónalos en la lista y elige
-   *Trasladar a pie*, *Trasladar en moto*, un helicóptero o *Reconstruir puente*; luego haz clic
-   en el destino (posición, torre o puente) en el mapa.
-3. **Iniciar** arranca el reloj lógico; **Paso** avanza un tick; x1…x8 cambia la velocidad.
-4. *Inspeccionar* (clic en posición, arista o corredor) y *Consultar ruta* (clic en origen y destino)
-   muestran los resultados algorítmicos. La **bitácora** explica cada operación y su causa.
+La pantalla tiene cuatro zonas: la barra superior (presupuesto, reloj, máquinas vivas y destruidas,
+controles de juego), el mapa con las capas *MST*, *Cobertura*, *Peligro* y *Ruta del convoy*, el panel
+lateral con las pestañas *Operaciones*, *Planificación* e *Indicadores*, y la bitácora abajo.
 
-Atajos: `Espacio` iniciar/pausar · `→` un paso · `R` reiniciar · `Esc` o clic derecho cancela la selección.
+1. **Reclutar**: las tarjetas de *Infantería*, *Francotirador* y *Artillero* (teclas `Q`, `W`, `E`)
+   compran un soldado, que aparece en la base.
+2. **Seleccionar**: haz clic en un soldado del mapa o de la lista *Tropas*; *Libres en base* (`B`)
+   selecciona todos los que esperan en la base.
+3. **Ordenar**: elige *A pie* (`2`), *En moto* (`3`), un helicóptero (`H`) o *Reconstruir* (`4`).
+   Los destinos válidos se iluminan en el mapa; haz clic en uno. La barra bajo el mapa dice qué falta.
+4. **Combatir**: el botón amarillo o `Espacio` inicia y pausa; `→` avanza un paso; x1…x8 cambia la
+   velocidad. Las torres disparan (trazadoras de colores por especialidad) y las recompensas se pueden
+   reinvertir durante la partida.
+5. **Analizar**: *Inspeccionar* (`1`) muestra los datos de una posición, puente o corredor;
+   *Consultar ruta* (`5`) calcula el camino más corto entre dos posiciones. La pestaña
+   *Planificación* explica el MST, la selección de torres y las decisiones del convoy, y la
+   bitácora registra cada operación y su causa.
+
+Atajos: `Q` `W` `E` reclutar · `1`–`5` modos · `B` libres en base · `H` vuelo · `Espacio` iniciar/pausar ·
+`→` un paso · `R` reiniciar · `Esc` o clic derecho cancela la selección.
 
 ## Pruebas
 

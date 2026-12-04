@@ -138,11 +138,16 @@ class Button:
     tooltip: str = ""
     size: int = 14
     variant: str = "solid"
+    # custom painter(surface, rect, hovered, active, enabled) for cards and icon buttons
+    painter: Callable[..., None] | None = None
 
     def draw(self, surface: pygame.Surface, mouse: tuple[int, int]) -> None:
         enabled = self.enabled()
         hovered = enabled and self.rect.collidepoint(mouse)
         active = self.active()
+        if self.painter is not None:
+            self.painter(surface, self.rect, hovered, active, enabled)
+            return
         fnt = font(self.size)
 
         if self.variant == "tab":
