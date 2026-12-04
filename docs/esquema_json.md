@@ -119,4 +119,4 @@ Valores por defecto: tank 200/150, truck 100/100, robot 50/50.
 
 ## Ejemplo
 
-Ver [`scenarios/basic.json`](../scenarios/basic.json).
+Ver [`scenarios/basic.json`](../scenarios/basic.json) (escenario pequeño) y [`scenarios/complex.json`](../scenarios/complex.json) (4 puentes con distintas cuadrillas, tramos solo a pie y solo en moto, 2 helicópteros y un candidato alcanzable solo en moto que genera una advertencia).
