@@ -6,8 +6,6 @@ Simulación con interfaz gráfica (Pygame) de la defensa de un corredor estraté
 árbol de expansión mínima para la planificación de torres, caminos mínimos para el convoy enemigo
 y los soldados, y actualización dinámica de la conectividad (puentes que colapsan y se reconstruyen).
 
-> Repositorio en construcción.
-
 ## Requisitos
 
 - **Python 3.12** (pygame 2.6.1 no publica instaladores para Python 3.14; el equipo usa 3.12).
