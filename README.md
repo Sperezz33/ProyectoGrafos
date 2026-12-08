@@ -106,7 +106,7 @@ Documentación:
 - [`docs/manual_tecnico.md`](docs/manual_tecnico.md): arquitectura, modelo de dominio, grafos, algoritmos,
   invariantes, decisiones de diseño, análisis de complejidad, pruebas y reporte de uso de IA.
 - [`docs/esquema_json.md`](docs/esquema_json.md): formato del archivo de escenario.
-- [`docs/pdf/`](docs/pdf): los dos manuales en PDF para la entrega.
+- [`docs/pdf/`](docs/pdf): los dos manuales y los guiones de los videos en PDF para la entrega.
 - [`docs/guiones/`](docs/guiones): guiones de los videos (arquitectura en inglés, demostración en español).
 
 ## Créditos de imágenes
