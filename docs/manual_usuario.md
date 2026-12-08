@@ -38,6 +38,8 @@ pequeña y conserva las proporciones; también puede redimensionarse arrastrando
 En la pantalla de inicio pulsa **Cargar escenario** (o el ícono de carpeta de la barra superior) y
 elige un archivo `.json`. La ruta nunca está fija: puede estar en cualquier carpeta.
 
+![Pantalla de inicio](img/inicio.png)
+
 | Archivo | Para qué sirve |
 |---|---|
 | `scenarios/tutorial.json` | Aprender los controles: un corredor con un desvío y pocas máquinas. |
@@ -53,21 +55,20 @@ Si el archivo tiene errores, aparece la lista completa, cada uno con su ubicaci�
 (por ejemplo `elevated_graph.edges[2].foot_time: debe ser > 0`). Corrige el archivo y vuelve a
 cargarlo. Las advertencias (por ejemplo, un candidato inalcanzable a pie) no impiden jugar.
 
+![Lista de errores al cargar un escenario inválido](img/errores.png)
+
 ## 4. La pantalla
 
-```
-┌───────────────────────────── barra superior ─────────────────────────────┐
-│ escenario y fase │ dinero │ reloj │ máquinas vivas │ destruidas │ ▶ ⏭ x1…x8 │
-├──────────────────────────────────────────────┬───────────────────────────┤
-│ capas: MST · Cobertura · Peligro · Ruta       │ Operaciones │ Planificación│
-│                                               │ │ Indicadores               │
-│                  mapa                         │                           │
-│                                               │   panel de la pestaña     │
-│ barra de instrucción del modo actual          │                           │
-├──────────────────────────────────────────────┤                           │
-│ bitácora: qué ocurrió y por qué               │                           │
-└──────────────────────────────────────────────┴───────────────────────────┘
-```
+![Pantalla durante el combate en el escenario básico](img/operaciones.png)
+
+La pantalla tiene cuatro zonas:
+
+- **Barra superior:** escenario y fase, dinero (disponible y reservado), reloj, máquinas vivas,
+  máquinas destruidas y los controles (cargar, reiniciar, iniciar/pausar, un paso, x1…x8).
+- **Mapa** (izquierda), con los botones de capas *MST*, *Cobertura*, *Peligro* y *Ruta del convoy*
+  y, debajo, la barra de instrucción del modo actual.
+- **Panel lateral** (derecha), con las pestañas *Operaciones*, *Planificación* e *Indicadores*.
+- **Bitácora** (abajo): qué ocurrió y por qué.
 
 **Mapa.** Arriba, la red elevada de los soldados: base (tienda azul con bandera), torres
 (torretas con anillo ámbar), candidatos sin torre (bases grises), helipuertos (H), caminos y puentes
@@ -85,6 +86,8 @@ registrado con su causa. Usa la rueda del ratón sobre ella para ver entradas an
 
 1. **Revisa la planificación.** La pestaña *Planificación* muestra el árbol mínimo (Kruskal), la
    selección de torres con su puntuación S(p), la cobertura y la ruta inicial del convoy.
+
+   ![Pestaña Planificación](img/planificacion.png)
 2. **Ajusta las torres (opcional).** Antes de iniciar, *Editar torres* (tecla `6`) permite quitar
    una torre o agregar otro candidato del árbol, sin pasar de K. *Restaurar propuesta* vuelve a la
    selección del algoritmo. Al iniciar, las torres quedan fijas.
@@ -121,8 +124,12 @@ registrado con su causa. Usa la rueda del ratón sobre ella para ver entradas an
    destino para ver el camino más corto. *Indicadores* muestra el estado del convoy, los soldados,
    los puentes, los helicópteros y la cobertura.
 
+   ![Pestaña Indicadores con la capa Peligro encendida](img/indicadores.png)
+
 Al terminar aparece el resultado y el botón **Jugar de nuevo** (o `R`), que vuelve a cargar el
 mismo escenario desde cero.
+
+![Fin de la partida](img/resultado.png)
 
 ## 6. Atajos
 
